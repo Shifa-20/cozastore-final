@@ -95,7 +95,7 @@ if (empty($footer_categories)) {
                required>
         <div class="focus-input1 trans-04"></div>
     </div>
-    
+
                     <div class="p-t-18">
                         <button type="submit" id="newsletterBtn" class="flex-c-m stext-101 cl0 size-103 bg1 bor1 hov-btn2 p-lr-15 trans-04">
                             Subscribe
@@ -175,11 +175,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const btn = document.getElementById('newsletterBtn');
         const msg = document.getElementById('newsletterMsg');
         const emailInput = document.getElementById('newsletterEmail');
-
+        const nameInput = document.getElementById('newsletterName');
         btn.disabled = true;
         btn.textContent = 'Subscribing...';
 
         const formData = new FormData();
+        formData.append('name', nameInput.value);
         formData.append('email', emailInput.value);
 
         fetch('<?php echo $base_path; ?>newsletter/subscribe.php', {
@@ -192,7 +193,8 @@ document.addEventListener('DOMContentLoaded', function () {
             msg.style.color = (data.status === 'success') ? '#4ade80' : (data.status === 'info' ? '#60a5fa' : '#f87171');
             msg.textContent = data.message;
             if (data.status === 'success') {
-                emailInput.value = '';
+               nameInput.value = '';
+               emailInput.value = '';
             }
         })
         .catch(() => {
