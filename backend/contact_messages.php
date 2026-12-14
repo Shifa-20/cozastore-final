@@ -196,13 +196,6 @@ try {
                     <i class="fa-solid fa-envelope me-3"></i>Subscribers
                 </a>
             </li>
-
-            <li>
-                <a href="contact_messages.php" class="nav-link active">
-                    <i class="fa-solid fa-inbox me-3"></i>Contact Messages
-                </a>
-            </li>
-
             <li>
                 <a href="add_coupon.php" class="nav-link">
                     <i class="fa-solid fa-ticket me-3"></i>Manage Coupons
