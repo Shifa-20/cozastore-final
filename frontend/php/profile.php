@@ -517,7 +517,7 @@ $show_address_form =
             
 <div class="d-flex gap-2 flex-wrap">
     <a href="my_messages.php"
-       class="btn btn-outline-primary rounded-pill px-4 py-2">
+       class="btn btn-outline-dark rounded-pill px-4 py-2">
         <i class="fa-solid fa-envelope me-2"></i>My Messages
     </a>
 
