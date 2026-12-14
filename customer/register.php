@@ -157,21 +157,70 @@ if (!empty($login_params)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Customer Registration</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+<link rel="icon" type="image/png" href="../assests/images/icons/favicon.png">
+
+<link rel="stylesheet" href="../assests/vendor/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="../assests/fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="../assests/fonts/iconic/css/material-design-iconic-font.min.css">
+<link rel="stylesheet" href="../assests/fonts/linearicons-v1.0.0/icon-font.min.css">
+<link rel="stylesheet" href="../assests/vendor/animate/animate.css">
+<link rel="stylesheet" href="../assests/vendor/css-hamburgers/hamburgers.min.css">
+<link rel="stylesheet" href="../assests/vendor/animsition/css/animsition.min.css">
+<link rel="stylesheet" href="../assests/css/util.css">
+<link rel="stylesheet" href="../assests/css/main.css">
+
 </head>
 
-<body class="bg-light">
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card shadow-sm">
+<body class="animsition">
 
-                <div class="card-header bg-primary text-white text-center">
-                    <h4>Customer Registration</h4>
+<!-- Header -->
+<header>
+    <div class="container-menu-desktop">
+        <div class="top-bar">
+            <div class="content-topbar flex-sb-m h-full container">
+                <div class="left-top-bar">
+                    Free shipping for standard order over $100
                 </div>
+                <div class="right-top-bar flex-w h-full">
+                    <a href="../frontend/php/contact.php" class="flex-c-m trans-04 p-lr-25">
+                        Help & FAQs
+                    </a>
+                </div>
+            </div>
+        </div>
 
-                <div class="card-body p-4">
+        <div class="wrap-menu-desktop">
+            <nav class="limiter-menu-desktop container">
+                <a href="../frontend/php/index.php" class="logo">
+                    <img src="../assests/images/icons/logo-01.png" alt="Logo">
+                </a>
+
+                <div class="menu-desktop">
+                    <ul class="main-menu">
+                        <li><a href="../frontend/php/index.php">Home</a></li>
+                        <li><a href="../frontend/php/product.php">Shop</a></li>
+                        <li><a href="../frontend/php/blog.php">Blog</a></li>
+                        <li><a href="../frontend/php/about.php">About</a></li>
+                        <li><a href="../frontend/php/contact.php">Contact</a></li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+    </div>
+</header>
+
+<!-- Registration Form -->
+<div class="bg0 p-t-75 p-b-85">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="bor10 p-lr-30 p-t-40 p-b-30">
+
+                    <h4 class="mtext-109 cl2 p-b-30 text-center">
+                        Customer Registration
+                    </h4>
 
                     <?php if (!empty($message)): ?>
                         <div class="alert alert-<?php echo htmlspecialchars($message_type); ?>" role="alert">
@@ -187,44 +236,51 @@ if (!empty($login_params)) {
                         <input type="hidden" name="return"
                                value="<?php echo htmlspecialchars($return_url); ?>">
 
-                        <div class="mb-3">
-                            <label class="form-label">First Name</label>
-                            <input type="text" name="first_name" class="form-control" required>
+                        <div class="bor8 m-b-20">
+                            <input class="stext-111 cl2 plh3 size-116 p-lr-20"
+                                   type="text" name="first_name"
+                                   placeholder="First Name" required>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Last Name</label>
-                            <input type="text" name="last_name" class="form-control" required>
+                        <div class="bor8 m-b-20">
+                            <input class="stext-111 cl2 plh3 size-116 p-lr-20"
+                                   type="text" name="last_name"
+                                   placeholder="Last Name" required>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Email Address</label>
-                            <input type="email" name="email" class="form-control" required>
+                        <div class="bor8 m-b-20">
+                            <input class="stext-111 cl2 plh3 size-116 p-lr-20"
+                                   type="email" name="email"
+                                   placeholder="Email Address" required>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Mobile Number</label>
-                            <input type="text" name="mobile" class="form-control" required>
+                        <div class="bor8 m-b-20">
+                            <input class="stext-111 cl2 plh3 size-116 p-lr-20"
+                                   type="text" name="mobile"
+                                   placeholder="Mobile Number" required>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Password</label>
-                            <input type="password" name="password" class="form-control" required>
+                        <div class="bor8 m-b-20">
+                            <input class="stext-111 cl2 plh3 size-116 p-lr-20"
+                                   type="password" name="password"
+                                   placeholder="Password" required>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100">
+                        <button type="submit"
+                                class="flex-c-m stext-101 cl0 size-121 bg3 bor1 hov-btn3 p-lr-15 trans-04 w-100">
                             Register
                         </button>
 
                     </form>
 
-                    <div class="text-center mt-3">
-                        <p>
+                    <div class="text-center p-t-20">
+                        <span class="stext-107 cl6">
                             Already have an account?
-                            <a href="<?php echo htmlspecialchars($login_link); ?>">
-                                Login here
-                            </a>
-                        </p>
+                        </span>
+                        <a href="<?php echo htmlspecialchars($login_link); ?>"
+                           class="stext-107 cl1 hov-cl1">
+                            Login here
+                        </a>
                     </div>
 
                 </div>
@@ -233,5 +289,23 @@ if (!empty($login_params)) {
     </div>
 </div>
 
+<!-- Footer -->
+<?php include '../includes/footer.php'; ?>
+
+<!-- Back to Top -->
+<div class="btn-back-to-top" id="myBtn">
+    <span class="symbol-btn-back-to-top">
+        <i class="zmdi zmdi-chevron-up"></i>
+    </span>
+</div>
+
+<script src="../assests/vendor/jquery/jquery-3.2.1.min.js"></script>
+<script src="../assests/vendor/animsition/js/animsition.min.js"></script>
+<script src="../assests/vendor/bootstrap/js/popper.js"></script>
+<script src="../assests/vendor/bootstrap/js/bootstrap.min.js"></script>
+<script src="../assests/vendor/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+<script src="../assests/js/main.js"></script>
+
 </body>
 </html>
+
