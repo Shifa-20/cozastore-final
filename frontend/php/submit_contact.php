@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Get form values
-$name = trim($_POST['name'] ?? '');
+$user_id = $_SESSION['user_id'] ?? null;
 $email = trim($_POST['email'] ?? '');
 $subject = trim($_POST['subject'] ?? '');
 $message = trim($_POST['message'] ?? '');
@@ -45,11 +45,12 @@ if ($message === '') {
 
 try {
     $stmt = $pdo->prepare("
-        INSERT INTO contact_messages (name, email, subject, message)
-        VALUES (:name, :email, :subject, :message)
+        INSERT INTO contact_messages (user_id, name, email, subject, message)
+VALUES (:user_id, :name, :email, :subject, :message)
     ");
 
     $stmt->execute([
+        ':user_id' => $user_id,
         ':name' => $name,
         ':email' => $email,
         ':subject' => $subject,
