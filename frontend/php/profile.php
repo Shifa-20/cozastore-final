@@ -679,7 +679,7 @@ $show_address_form =
                                            autocomplete="new-password">
                                 </div>
 
-                                <button type="submit" class="btn btn-primary rounded-pill w-90">
+                                <button type="submit" class="btn btn-primary rounded-pill w-100 mb-4">
                                     Update Password
                                 </button>
 
