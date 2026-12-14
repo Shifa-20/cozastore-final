@@ -10,7 +10,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Get form values
+// Get form values
 $user_id = $_SESSION['user_id'] ?? null;
+$name = trim($_POST['name'] ?? '');
 $email = trim($_POST['email'] ?? '');
 $subject = trim($_POST['subject'] ?? '');
 $message = trim($_POST['message'] ?? '');
@@ -65,5 +67,13 @@ VALUES (:user_id, :name, :email, :subject, :message)
         "Something went wrong. Please try again.";
 }
 
-header("Location: contact.php");
+if (isset($_SESSION['contact_success'])) {
+    if ($user_id !== null) {
+        header("Location: my_messages.php");
+    } else {
+        header("Location: contact.php");
+    }
+} else {
+    header("Location: contact.php");
+}
 exit();
