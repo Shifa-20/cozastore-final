@@ -285,10 +285,6 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 
             </form>
 
-            <a href="subscribers.php?export=csv" class="btn btn-success">
-                <i class="fa-solid fa-file-csv me-2"></i>Export CSV
-            </a>
-
         </div>
 
         <!-- Subscribers Table -->
