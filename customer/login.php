@@ -172,7 +172,6 @@ if (!empty($register_params)) {
 </head>
 
 <body class="animsition">
-<body class="animsition">
 
 <!-- Header -->
 <header>
@@ -189,10 +188,6 @@ if (!empty($register_params)) {
                 <div class="right-top-bar flex-w h-full">
                     <a href="../frontend/php/contact.php" class="flex-c-m trans-04 p-lr-25">
                         Help & FAQs
-                    </a>
-
-                    <a href="login.php" class="flex-c-m trans-04 p-lr-25">
-                        My Account
                     </a>
                 </div>
 
@@ -355,16 +350,16 @@ if (!empty($register_params)) {
         </div>
     </div>
 </div>
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-5">
-            <div class="card shadow-sm mt-5">
 
-                <div class="card-header bg-primary text-white text-center">
-                    <h4>Customer Login</h4>
-                </div>
+<div class="bg0 p-t-75 p-b-85">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="bor10 p-lr-30 p-t-40 p-b-30">
 
-                <div class="card-body p-4">
+                    <h4 class="mtext-109 cl2 p-b-30 text-center">
+                        Customer Login
+                    </h4>
 
                     <?php if (!empty($message)): ?>
                         <div class="alert alert-<?php echo htmlspecialchars($message_type); ?>" role="alert">
@@ -380,29 +375,33 @@ if (!empty($register_params)) {
                         <input type="hidden" name="return"
                                value="<?php echo htmlspecialchars($return_url); ?>">
 
-                        <div class="mb-3">
-                            <label class="form-label">Email Address</label>
-                            <input type="email" name="email" class="form-control" required>
+                        <div class="bor8 m-b-20">
+                            <input class="stext-111 cl2 plh3 size-116 p-lr-20"
+                                   type="email" name="email"
+                                   placeholder="Your Email Address" required>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Password</label>
-                            <input type="password" name="password" class="form-control" required>
+                        <div class="bor8 m-b-20">
+                            <input class="stext-111 cl2 plh3 size-116 p-lr-20"
+                                   type="password" name="password"
+                                   placeholder="Password" required>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100">
+                        <button type="submit"
+                                class="flex-c-m stext-101 cl0 size-121 bg3 bor1 hov-btn3 p-lr-15 trans-04 w-100">
                             Sign In
                         </button>
 
                     </form>
 
-                    <div class="text-center mt-3">
-                        <p>
+                    <div class="text-center p-t-20">
+                        <span class="stext-107 cl6">
                             Don't have an account?
-                            <a href="<?php echo htmlspecialchars($register_link); ?>">
-                                Register here
-                            </a>
-                        </p>
+                        </span>
+                        <a href="<?php echo htmlspecialchars($register_link); ?>"
+                           class="stext-107 cl1 hov-cl1">
+                            Register here
+                        </a>
                     </div>
 
                 </div>
@@ -410,6 +409,7 @@ if (!empty($register_params)) {
         </div>
     </div>
 </div>
+
 <!-- Footer -->
 <?php include '../includes/footer.php'; ?>
 
