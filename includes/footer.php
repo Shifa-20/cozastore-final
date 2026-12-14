@@ -72,11 +72,80 @@ if (empty($footer_categories)) {
             <!-- 4. Working Newsletter Form -->
             <div class="col-sm-6 col-lg-3 p-b-50">
                 <h4 class="stext-301 cl0 p-b-30">Newsletter</h4>
-                <form id="footerNewsletterForm">
-                    <div class="wrap-input1 w-full p-b-4">
-                        <input class="input1 bg-none plh1 stext-107 cl7" type="email" name="email" id="newsletterEmail" placeholder="email@example.com" required>
-                        <div class="focus-input1 trans-04"></div>
-                    </div>
+                
+<form id="footerNewsletterForm">
+    <div class="wrap-input1 w-full p-b-4">
+        <input class="input1 bg-none plh1 stext-107 cl7"
+               type="text"
+               name="name"
+               id="newsletterName"
+               placeholder="Enter your name"
+               maxlength="100"
+               required>
+        <div class="focus-input1 trans-04"></div>
+    </div>
+
+    <div class="wrap-input1 w-full p-b-4">
+        <input class="input1 bg-none plh1 stext-107 cl7"
+               type="email"
+               name="email"
+               id="newsletterEmail"
+               placeholder="email@example.com"
+               maxlength="150"
+               required>
+        <div class="focus-input1 trans-04"></div>
+    </div>
+```
+
+Keep the existing Subscribe button and message div below it unchanged.
+
+## Step 2: Update the JavaScript
+
+In the same `footer.php`, find:
+
+```javascript
+const emailInput = document.getElementById('newsletterEmail');
+```
+
+Immediately below it, add:
+
+```javascript
+const nameInput = document.getElementById('newsletterName');
+```
+
+Then find:
+
+```javascript
+const formData = new FormData();
+formData.append('email', emailInput.value);
+```
+
+Replace it with:
+
+```javascript
+const formData = new FormData();
+formData.append('name', nameInput.value);
+formData.append('email', emailInput.value);
+```
+
+Finally, find:
+
+```javascript
+emailInput.value = '';
+```
+
+Replace it with:
+
+```javascript
+nameInput.value = '';
+emailInput.value = '';
+```
+
+**For now, don't change the fetch URL.** We'll update it after creating the new subscription backend.
+
+---
+
+Once you've made these changes, tell me. Next, we'll modify `newsletter/subscribe.php` to validate both fields and save them in `assignment_subscribers`, without disturbing your existing CozaStore subscriber records.
                     <div class="p-t-18">
                         <button type="submit" id="newsletterBtn" class="flex-c-m stext-101 cl0 size-103 bg1 bor1 hov-btn2 p-lr-15 trans-04">
                             Subscribe
@@ -163,7 +232,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const formData = new FormData();
         formData.append('email', emailInput.value);
 
-        fetch('<?php echo $base_path; ?>frontend/php/subscribe.php', {
+        fetch('<?php echo $base_path; ?>newsletter/subscribe.php', {
             method: 'POST',
             body: formData
         })
