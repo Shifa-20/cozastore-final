@@ -627,15 +627,8 @@ $show_address_form =
                                     Cancel
                                 </button>
 
+                            
                             </form>
-                        </div>
-                    </div>
-
-                    <a href="logout.php" class="btn btn-outline-danger rounded-pill py-2 w-100 mt-auto">
-                        <i class="fa-solid fa-right-from-bracket me-2"></i>Sign Out Securely
-                    </a>
-
-                
                         </div>
 
                         <!-- Change Password Section -->
@@ -693,6 +686,13 @@ $show_address_form =
                             </form>
                         </div>
                     </div>
+
+                    <a href="logout.php" class="btn btn-outline-danger rounded-pill py-2 w-100 mt-auto">
+                        <i class="fa-solid fa-right-from-bracket me-2"></i>Sign Out Securely
+                    </a>
+
+                </div>
+
 
 
             <!-- DELIVERY ADDRESSES -->
