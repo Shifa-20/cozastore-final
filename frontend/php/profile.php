@@ -42,6 +42,70 @@ $profile_success = '';
 $address_error = '';
 $address_success = '';
 
+// Change password messages
+$password_error = '';
+$password_success = '';
+
+// Handle change password
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST' &&
+    ($_POST['password_action'] ?? '') === 'change_password'
+) {
+    $current_password = $_POST['current_password'] ?? '';
+    $new_password = $_POST['new_password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+
+    if (
+        $current_password === '' ||
+        $new_password === '' ||
+        $confirm_password === ''
+    ) {
+        $password_error = 'Please fill in all password fields.';
+    } elseif (strlen($new_password) < 8) {
+        $password_error = 'New password must contain at least 8 characters.';
+    } elseif ($new_password !== $confirm_password) {
+        $password_error = 'New password and confirmation do not match.';
+    } else {
+        try {
+            // Get current password from database
+            $stmt = $pdo->prepare(
+                "SELECT password FROM users WHERE id = ?"
+            );
+            $stmt->execute([$user_id]);
+            $user_password = $stmt->fetchColumn();
+
+            if (!$user_password || !password_verify($current_password, $user_password)) {
+                $password_error = 'Your current password is incorrect.';
+            } elseif (password_verify($new_password, $user_password)) {
+                $password_error = 'New password must be different from current password.';
+            } else {
+                // Hash and update new password
+                $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
+
+                $update_password = $pdo->prepare(
+                    "UPDATE users SET password = ? WHERE id = ?"
+                );
+
+                $update_password->execute([
+                    $hashed_password,
+                    $user_id
+                ]);
+
+                header("Location: profile.php?password_changed=1");
+                exit();
+            }
+        } catch (PDOException $e) {
+            $password_error = 'Unable to change password. Please try again.';
+        }
+    }
+}
+
+// Display success message
+if (isset($_GET['password_changed'])) {
+    $password_success = 'Your password has been changed successfully.';
+}
+
+
 // Handle profile update
 if (
     $_SERVER['REQUEST_METHOD'] === 'POST' &&
@@ -571,8 +635,65 @@ $show_address_form =
                         <i class="fa-solid fa-right-from-bracket me-2"></i>Sign Out Securely
                     </a>
 
-                </div>
-            </div>
+                
+                        </div>
+
+                        <!-- Change Password Section -->
+                        <button class="btn btn-outline-secondary rounded-pill w-100 mb-3"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#changePasswordForm">
+                            <i class="fa-solid fa-key me-2"></i>Change Password
+                        </button>
+
+                        <div class="collapse <?php echo ($password_error || $password_success) ? 'show' : ''; ?>"
+                             id="changePasswordForm">
+
+                            <?php if ($password_success): ?>
+                                <div class="alert alert-success small">
+                                    <?php echo htmlspecialchars($password_success); ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if ($password_error): ?>
+                                <div class="alert alert-danger small">
+                                    <?php echo htmlspecialchars($password_error); ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <form method="POST" action="profile.php#changePasswordForm" class="text-start">
+
+                                <input type="hidden" name="password_action" value="change_password">
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Current Password</label>
+                                    <input type="password" name="current_password"
+                                           class="form-control" required
+                                           autocomplete="current-password">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">New Password</label>
+                                    <input type="password" name="new_password"
+                                           class="form-control" minlength="8" required
+                                           autocomplete="new-password">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Confirm New Password</label>
+                                    <input type="password" name="confirm_password"
+                                           class="form-control" minlength="8" required
+                                           autocomplete="new-password">
+                                </div>
+
+                                <button type="submit" class="btn btn-primary rounded-pill w-100">
+                                    Update Password
+                                </button>
+
+                            </form>
+                        </div>
+                    </div>
+
 
             <!-- DELIVERY ADDRESSES -->
             <div class="col-xl-4 col-lg-4">
