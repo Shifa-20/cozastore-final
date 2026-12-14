@@ -95,55 +95,6 @@ if (empty($footer_categories)) {
                required>
         <div class="focus-input1 trans-04"></div>
     </div>
-```
-
-Keep the existing Subscribe button and message div below it unchanged.
-
-## Step 2: Update the JavaScript
-
-In the same `footer.php`, find:
-
-```javascript
-const emailInput = document.getElementById('newsletterEmail');
-```
-
-Immediately below it, add:
-
-```javascript
-const nameInput = document.getElementById('newsletterName');
-```
-
-Then find:
-
-```javascript
-const formData = new FormData();
-formData.append('email', emailInput.value);
-```
-
-Replace it with:
-
-```javascript
-const formData = new FormData();
-formData.append('name', nameInput.value);
-formData.append('email', emailInput.value);
-```
-
-Finally, find:
-
-```javascript
-emailInput.value = '';
-```
-
-Replace it with:
-
-```javascript
-nameInput.value = '';
-emailInput.value = '';
-```
-
-**For now, don't change the fetch URL.** We'll update it after creating the new subscription backend.
-
----
 
 Once you've made these changes, tell me. Next, we'll modify `newsletter/subscribe.php` to validate both fields and save them in `assignment_subscribers`, without disturbing your existing CozaStore subscriber records.
                     <div class="p-t-18">
