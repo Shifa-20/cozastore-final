@@ -2,7 +2,7 @@
 <?php
 
 $host = "sql209.infinityfree.com";
-$dbname = "if0_43633075_XXX";
+$dbname = "if0_43633075_ecommerce_db";
 $username = "if0_43633075";
 $password = "iJNPivOxm2kJY";
 
