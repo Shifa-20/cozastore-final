@@ -112,6 +112,11 @@ try {
             <li>
                 <a href="manage_size&color.php" class="nav-link"><i class="fa-solid fa-list me-2"></i>Manage Attributes</a>
             </li>
+            <li>
+                     <a href="contact_messages.php" class="nav-link">
+                       <i class="fa-solid fa-envelope me-3"></i>Customers Messages
+                     </a>
+                </li>
         </ul>
 
         <hr class="text-muted">

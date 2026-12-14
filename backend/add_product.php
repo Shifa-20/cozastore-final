@@ -211,6 +211,11 @@ try {
                 <li>
                     <a href="delete_attribute.php" class="nav-link"><i class="fa-solid fa-palette me-3"></i>Delete Size and Color</a>
                 </li>
+                <li>
+                     <a href="contact_messages.php" class="nav-link">
+                       <i class="fa-solid fa-envelope me-3"></i>Customers Messages
+                     </a>
+                </li>
             </ul>
             <hr class="text-muted">
             <ul class="nav nav-pills flex-column">
