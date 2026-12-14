@@ -4,6 +4,10 @@ require_once '../../config/db.php';
 
 // Check or mimic active user session status
 $user_id = $_SESSION['user_id'] ?? null;
+$contact_success = $_SESSION['contact_success'] ?? '';
+$contact_error = $_SESSION['contact_error'] ?? '';
+
+unset($_SESSION['contact_success'], $_SESSION['contact_error']);
 
 // ===================================================
 // DYNAMIC FEATURE: CALCULATE LIVE WISHLIST COUNTER
@@ -348,19 +352,63 @@ try {
 		<div class="container">
 			<div class="flex-w flex-tr">
 				<div class="size-210 bor10 p-lr-70 p-t-55 p-b-70 p-lr-15-lg w-full-md">
-					<form>
+					<form action="submit_contact.php" method="POST">
 						<h4 class="mtext-105 cl2 txt-center p-b-30">
 							Send Us A Message
 						</h4>
+						<?php if ($contact_success): ?>
+    <div class="alert alert-success">
+        <?php echo htmlspecialchars($contact_success); ?>
+    </div>
+<?php endif; ?>
 
-						<div class="bor8 m-b-20 how-pos4-parent">
-							<input class="stext-111 cl2 plh3 size-116 p-l-62 p-r-30" type="text" name="email" placeholder="Your Email Address">
-							<img class="how-pos4 pointer-none" src="../../assests/images/icons/icon-email.png" alt="ICON">
-						</div>
+<?php if ($contact_error): ?>
+    <div class="alert alert-danger">
+        <?php echo htmlspecialchars($contact_error); ?>
+    </div>
+<?php endif; ?>
 
-						<div class="bor8 m-b-30">
-							<textarea class="stext-111 cl2 plh3 size-120 p-lr-28 p-tb-25" name="msg" placeholder="How Can We Help?"></textarea>
-						</div>
+<!-- Name -->
+<div class="bor8 m-b-20">
+    <input class="stext-111 cl2 plh3 size-116 p-l-28 p-r-30"
+           type="text"
+           name="name"
+           placeholder="Your Name"
+           maxlength="100"
+           required>
+</div>
+
+<!-- Email -->
+<div class="bor8 m-b-20 how-pos4-parent">
+    <input class="stext-111 cl2 plh3 size-116 p-l-62 p-r-30"
+           type="email"
+           name="email"
+           placeholder="Your Email Address"
+           maxlength="150"
+           required>
+    <img class="how-pos4 pointer-none"
+         src="../../assests/images/icons/icon-email.png"
+         alt="ICON">
+</div>
+
+<!-- Subject -->
+<div class="bor8 m-b-20">
+    <input class="stext-111 cl2 plh3 size-116 p-l-28 p-r-30"
+           type="text"
+           name="subject"
+           placeholder="Subject"
+           maxlength="200"
+           required>
+</div>
+
+<!-- Message -->
+<div class="bor8 m-b-30">
+    <textarea class="stext-111 cl2 plh3 size-120 p-lr-28 p-tb-25"
+              name="message"
+              placeholder="How Can We Help?"
+              required></textarea>
+</div>
+
 
 						<button class="flex-c-m stext-101 cl0 size-121 bg3 bor1 hov-btn3 p-lr-15 trans-04 pointer">
 							Submit
