@@ -232,6 +232,11 @@ try {
                     <i class="fa-solid fa-palette me-3"></i>Delete Size and Color
                 </a>
             </li>
+            <li>
+                     <a href="contact_messages.php" class="nav-link active">
+                       <i class="fa-solid fa-envelope me-3"></i>Customers Messages
+                     </a>
+                </li>
 
         </ul>
 
