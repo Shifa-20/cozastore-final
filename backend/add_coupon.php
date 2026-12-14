@@ -147,7 +147,7 @@ try {
                     <a href="dashboard.php" class="nav-link"><i class="fa-solid fa-chart-pie me-3"></i>Dashboard</a>
                 </li>
                 <li>
-                    <a href="manage_customers.php" class="nav-link"><i class="fa-solid fa-users me-3"></i>Manage Customers</a>
+                    <a href="manage_customers.php" class="nav-link"><i class="fa-solid fa-box-open me-3"></i>Manage Customers</a>
                 </li>
                 <li>
                     <a href="manage_products.php" class="nav-link"><i class="fa-solid fa-box-open me-3"></i>Manage Products</a>
@@ -156,13 +156,13 @@ try {
                     <a href="all_orders.php" class="nav-link"><i class="fa-solid fa-receipt me-3"></i>View Orders</a>
                 </li>
                 <li>
-                    <a href="add_product.php" class="nav-link"><i class="fa-solid fa-circle-plus me-3"></i>Add Product</a>
-                </li>
-                <li>
                     <a href="subscribers.php" class="nav-link"><i class="fa-solid fa-envelope me-3"></i>Subscribers</a>
                 </li>
                 <li>
                     <a href="add_coupon.php" class="nav-link active"><i class="fa-solid fa-ticket me-3"></i>Manage Coupons</a>
+                </li>
+                <li>
+                    <a href="add_product.php" class="nav-link"><i class="fa-solid fa-circle-plus me-3"></i>Add Product</a>
                 </li>
                 <li>
                     <a href="add_color.php" class="nav-link"><i class="fa-solid fa-palette me-3"></i>Add New Color</a>
@@ -171,7 +171,7 @@ try {
                     <a href="add_size.php" class="nav-link"><i class="fa-solid fa-ruler-combined me-3"></i>Add New Size</a>
                 </li>
                 <li>
-                    <a href="delete_attribute.php" class="nav-link"><i class="fa-solid fa-trash-can me-3"></i>Delete Size and Color</a>
+                    <a href="delete_attribute.php" class="nav-link"><i class="fa-solid fa-palette me-3"></i>Delete Size and Color</a>
                 </li>
             </ul>
             <hr class="text-muted">
