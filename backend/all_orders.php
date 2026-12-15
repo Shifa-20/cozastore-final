@@ -108,8 +108,9 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
 
                 $message = "Order successfully marked as {$status}. Customer email sent.";
 
-           } catch (MailException $e) {
-    $message = "Email Error: " . $mail->ErrorInfo;
+          } catch (MailException $e) {
+    $message = "Email Error: " . $e->getMessage();
+    $message_type = "warning";
 }
 
             $message_type = "success";
