@@ -1,7 +1,16 @@
 
 <?php
+
+use PHPMailer\PHPMailer\PHPMailer;
+
 session_start();
 require_once '../config/db.php';
+
+require_once '../config/email_config.php';
+
+require_once '../PHPMailer/Exception.php';
+require_once '../PHPMailer/PHPMailer.php';
+require_once '../PHPMailer/SMTP.php';
 
 $message = "";
 $message_type = "";
@@ -98,13 +107,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $insert_stmt = $pdo->prepare($insert_sql);
 
-                $insert_stmt->execute([
-                    'first_name' => $first_name,
-                    'last_name' => $last_name,
-                    'email' => $email,
-                    'mobile' => $mobile,
-                    'password' => $hashed_password
-                ]);
+                
+$insert_stmt->execute([
+    'first_name' => $first_name,
+    'last_name' => $last_name,
+    'email' => $email,
+    'mobile' => $mobile,
+    'password' => $hashed_password
+]);
+
+// Send welcome email to newly registered customer
+try {
+
+    $mail = new PHPMailer(true);
+
+    $mail->isSMTP();
+    $mail->Host = SMTP_HOST;
+    $mail->SMTPAuth = true;
+    $mail->Username = SMTP_USERNAME;
+    $mail->Password = SMTP_PASSWORD;
+    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+    $mail->Port = SMTP_PORT;
+
+    // Sender details
+    $mail->setFrom(ADMIN_EMAIL, ADMIN_NAME);
+
+    // Customer email address
+    $mail->addAddress($email, $first_name . ' ' . $last_name);
+
+    // Email content
+    $mail->isHTML(true);
+    $mail->Subject = 'Welcome to CozaStore!';
+
+    $mail->Body = "
+        <h2>Welcome to CozaStore, " .
+        htmlspecialchars($first_name) . "!</h2>
+
+        <p>Thank you for registering with CozaStore.</p>
+
+        <p>Your account has been successfully created.</p>
+
+        <p>We are happy to have you as part of our shopping community.</p>
+
+        <p>Happy Shopping!</p>
+
+        <br>
+        <p>Regards,<br>CozaStore Team</p>
+    ";
+
+    $mail->AltBody = "Welcome to CozaStore, $first_name!
+    Thank you for registering. Your account has been successfully created.";
+
+    $mail->send();
+
+} catch (\Throwable $e) {
+
+    error_log("Welcome email error: " . $e->getMessage());
+
+}
+
+// Automatically log in the new customer
+$new_user_id = $pdo->lastInsertId();
+
+session_regenerate_id(true);
+
+$_SESSION['user_id'] = $new_user_id;
+$_SESSION['user_name'] = $first_name . ' ' . $last_name;
+$_SESSION['user_email'] = $email;
+
 
                 // Automatically log in the new customer
                 $new_user_id = $pdo->lastInsertId();
