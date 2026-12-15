@@ -74,7 +74,7 @@ try {
         $mail->addAddress($email, $name);
 
         $mail->isHTML(false);
-        $mail->Subject = 'Welcome to CozaStore Newsletter';
+        $mail->Subject = 'Welcome to CozaStore';
 
         $mail->Body = "Hello $name,
 
