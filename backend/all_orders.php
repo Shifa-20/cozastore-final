@@ -1,6 +1,16 @@
+
 <?php
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception as MailException;
+
 session_start();
+
 require_once '../config/db.php';
+require_once '../config/email_config.php';
+
+require_once '../PHPMailer/Exception.php';
+require_once '../PHPMailer/PHPMailer.php';
+require_once '../PHPMailer/SMTP.php';
 
 // Enforce admin security
 if (!isset($_SESSION['admin_id'])) {
@@ -16,38 +26,132 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     $action = $_GET['action'];
     $order_id = intval($_GET['id']);
 
-    try {
-        $pdo->beginTransaction();
-        
-        if ($action === 'dispatch') {
-            $stmt = $pdo->prepare("UPDATE orders SET status = 'Dispatched', dispatched_at = NOW() WHERE id = :id");
+    if (in_array($action, ['dispatch', 'cancel'], true)) {
+        try {
+            // Get customer email and order number
+            $stmt = $pdo->prepare("
+                SELECT o.order_number, u.email, u.first_name
+                FROM orders o
+                JOIN users u ON o.user_id = u.id
+                WHERE o.id = :id
+            ");
+
             $stmt->execute(['id' => $order_id]);
-            $message = "Order successfully marked as Dispatched.";
-        } elseif ($action === 'cancel') {
-            $stmt = $pdo->prepare("UPDATE orders SET status = 'Cancelled', cancelled_at = NOW() WHERE id = :id");
+            $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$order) {
+                throw new Exception("Order not found.");
+            }
+
+            $pdo->beginTransaction();
+
+            if ($action === 'dispatch') {
+                $stmt = $pdo->prepare("
+                    UPDATE orders
+                    SET status = 'Dispatched', dispatched_at = NOW()
+                    WHERE id = :id AND status = 'Pending'
+                ");
+
+                $status = 'Dispatched';
+
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE orders
+                    SET status = 'Cancelled', cancelled_at = NOW()
+                    WHERE id = :id AND status = 'Pending'
+                ");
+
+                $status = 'Cancelled';
+            }
+
             $stmt->execute(['id' => $order_id]);
-            $message = "Order successfully marked as Cancelled.";
+
+            if ($stmt->rowCount() === 0) {
+                throw new Exception("Order status could not be changed.");
+            }
+
+            $pdo->commit();
+
+            // Send status email to customer
+            try {
+                $mail = new PHPMailer(true);
+
+                $mail->isSMTP();
+                $mail->Host = SMTP_HOST;
+                $mail->SMTPAuth = true;
+                $mail->Username = SMTP_USERNAME;
+                $mail->Password = SMTP_PASSWORD;
+                $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                $mail->Port = SMTP_PORT;
+
+                $mail->setFrom(ADMIN_EMAIL, ADMIN_NAME);
+                $mail->addAddress($order['email'], $order['first_name']);
+
+                $mail->isHTML(false);
+                $mail->Subject = "CozaStore Order {$status} - {$order['order_number']}";
+
+                if ($status === 'Dispatched') {
+                    $mail->Body =
+                        "Hello {$order['first_name']},\n\n" .
+                        "Your order {$order['order_number']} has been dispatched successfully.\n\n" .
+                        "Thank you for shopping with CozaStore!\n\n" .
+                        "Regards,\nCozaStore Support";
+                } else {
+                    $mail->Body =
+                        "Hello {$order['first_name']},\n\n" .
+                        "Your order {$order['order_number']} has been cancelled.\n\n" .
+                        "If you have any questions, please contact CozaStore Support.\n\n" .
+                        "Regards,\nCozaStore Support";
+                }
+
+                $mail->send();
+
+                $message = "Order successfully marked as {$status}. Customer email sent.";
+
+            } catch (MailException $e) {
+                $message = "Order marked as {$status}, but the customer email could not be sent.";
+            }
+
+            $message_type = "success";
+
+        } catch (Exception $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            $message = "Error updating order status: " . $e->getMessage();
+            $message_type = "danger";
         }
-        
-        $pdo->commit();
-        $message_type = "success";
-        
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        $message = "Error updating order status: " . $e->getMessage();
-        $message_type = "danger";
     }
 }
 
-// Fetch orders grouped by status categories specified in the PDF
+// Fetch orders grouped by status
 try {
-    $stmt_pending = $pdo->query("SELECT o.*, u.first_name, u.last_name FROM orders o JOIN users u ON o.user_id = u.id WHERE o.status = 'Pending' ORDER BY o.created_at DESC");
+    $stmt_pending = $pdo->query("
+        SELECT o.*, u.first_name, u.last_name
+        FROM orders o
+        JOIN users u ON o.user_id = u.id
+        WHERE o.status = 'Pending'
+        ORDER BY o.created_at DESC
+    ");
     $pending_orders = $stmt_pending->fetchAll(PDO::FETCH_ASSOC);
 
-    $stmt_dispatched = $pdo->query("SELECT o.*, u.first_name, u.last_name FROM orders o JOIN users u ON o.user_id = u.id WHERE o.status = 'Dispatched' ORDER BY o.dispatched_at DESC");
+    $stmt_dispatched = $pdo->query("
+        SELECT o.*, u.first_name, u.last_name
+        FROM orders o
+        JOIN users u ON o.user_id = u.id
+        WHERE o.status = 'Dispatched'
+        ORDER BY o.dispatched_at DESC
+    ");
     $dispatched_orders = $stmt_dispatched->fetchAll(PDO::FETCH_ASSOC);
 
-    $stmt_cancelled = $pdo->query("SELECT o.*, u.first_name, u.last_name FROM orders o JOIN users u ON o.user_id = u.id WHERE o.status = 'Cancelled' ORDER BY o.cancelled_at DESC");
+    $stmt_cancelled = $pdo->query("
+        SELECT o.*, u.first_name, u.last_name
+        FROM orders o
+        JOIN users u ON o.user_id = u.id
+        WHERE o.status = 'Cancelled'
+        ORDER BY o.cancelled_at DESC
+    ");
     $cancelled_orders = $stmt_cancelled->fetchAll(PDO::FETCH_ASSOC);
 
 } catch (PDOException $e) {
@@ -55,6 +159,7 @@ try {
     $message_type = "danger";
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

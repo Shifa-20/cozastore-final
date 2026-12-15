@@ -221,7 +221,7 @@ try {
                 <p class="text-muted small">Order Reference: #<?php echo htmlspecialchars($order['order_number']); ?></p>
             </div>
             <div>
-                <a href="../../customer/profile.php" class="btn btn-outline-dark me-2"><i class="fa-solid fa-arrow-left me-2"></i>Back to Profile</a>
+                <a href="profile.php" class="btn btn-outline-dark me-2"><i class="fa-solid fa-arrow-left me-2"></i>Back to Profile</a>
                 <a href="index.php" class="btn btn-dark"><i class="fa-solid fa-home me-2"></i>Back to Store</a>
             </div>
         </div>
