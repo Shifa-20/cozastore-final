@@ -26,3 +26,5 @@ hash.php
 
 # Project backup
 cozastore-project-master/
+
+config/email_config.php
