@@ -78,7 +78,7 @@ try {
 
         $mail->Body = "Hello $name,
 
-Thank you for subscribing to the CozaStore newsletter!
+Thank you for subscribing to the CozaStore !
 
 You will receive our latest updates and news.
 
