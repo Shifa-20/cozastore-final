@@ -73,10 +73,48 @@ try {
         $mail->setFrom(ADMIN_EMAIL, ADMIN_NAME);
         $mail->addAddress($email, $name);
 
-        $mail->isHTML(false);
-        $mail->Subject = 'Welcome to CozaStore';
+        $mail->isHTML(true);
+        $mail->Subject = 'Welcome to CozaStore!';
+        $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+        $mail->Body = <<<HTML
+        <div style="background:#f4f4f4; padding:30px;font-family:Arial,sans-serif;">
+            <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:8px;overflow:hidden;">
+                <div style="background:#222222;padding:25px;text-align:center;">
+                    <h1 style="color:#ffffff;margin:0;letter-spacing:3px;">COZASTORE</h1>
+                    <p style="color:#cccccc;margin:8px 0 0;">FASHION • STYLE • COMFORT</p>
+                </div>
+                <div style="padding:35px 30px;">
+                    <h2 style="color:#222222;">Thank You for Subscribing!</h2>
+                    <p style="color:#555555;">Hello {$safeName},</p>
+                    <p style="color:#555555;linw-height:1.8;">
+                        You will receive our latest updates, news, and exciting offers.
+                        Stay connected with us!
+                    </p> 
+                    <div style="text-align:center;margin:30px 0;">
+                        <a href="https://cozastore.site.je/"
+                           style="background:#222222;color:#ffffff;text-decoration:none;
+                           padding:14px 30px;display:inline-block;border-radius:4px;
+                           font-weight:bold;">
+                           VISIT COZASTORE
+                        </a>
+                    </div>
+                    <p style="color:#555555;line-height:1.7;">
+                        Regard,<br>
+                        <strong>CozaStore Support Team</strong>
+                    </p>
+                </div>
+                <div style="backgorund:#222222;padding:20px;text-align:center;">
+                  <p style="color:#ffffff;margin:0;">Thank you for choosing CozaStore!</p>
+                  <p style="color:#aaaaaa;font-size:12px;margin-bottom:0;">
+                    You are receiving this email because you subscribed to CozaStore.
+                  </p>
+                </div>
 
-        $mail->Body = "Hello $name,
+            </div>  
+        </div> 
+        HTML;
+        
+        $mail->AltBody = "Hello $name,
 
 Thank you for subscribing to the CozaStore !
 
