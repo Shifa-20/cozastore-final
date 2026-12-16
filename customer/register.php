@@ -136,29 +136,68 @@ try {
     $mail->addAddress($email, $first_name . ' ' . $last_name);
 
     // Email content
+    
+    // Attractive CozaStore Welcome Email
     $mail->isHTML(true);
     $mail->Subject = 'Welcome to CozaStore!';
 
-    $mail->Body = "
-        <h2>Welcome to CozaStore, " .
-        htmlspecialchars($first_name) . "!</h2>
+    $safeFirstName = htmlspecialchars($first_name, ENT_QUOTES, 'UTF-8');
+    $safeLastName = htmlspecialchars($last_name, ENT_QUOTES, 'UTF-8');
 
-        <p>Thank you for registering with CozaStore.</p>
+    $mail->Body = <<<HTML
+    <div style="background:#f4f4f4;padding:30px;font-family:Arial,sans-serif;">
+        <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:8px;overflow:hidden;">
 
-        <p>Your account has been successfully created.</p>
+            <div style="background:#222222;padding:25px;text-align:center;">
+                <h1 style="color:#ffffff;margin:0;letter-spacing:3px;">COZASTORE</h1>
+                <p style="color:#cccccc;margin:8px 0 0;">FASHION • STYLE • COMFORT</p>
+            </div>
 
-        <p>We are happy to have you as part of our shopping community.</p>
+            <div style="padding:35px 30px;">
+                <h2 style="color:#222222;">Welcome to CozaStore!</h2>
 
-        <p>Happy Shopping!</p>
+                <p style="color:#555555;">Hello {$safeFirstName} {$safeLastName},</p>
 
-        <br>
-        <p>Regards,<br>CozaStore Team</p>
-    ";
+                <p style="color:#555555;line-height:1.8;">
+                    Thank you for joining CozaStore!
+                    Your account has been successfully created.
+                </p>
 
-    $mail->AltBody = "Welcome to CozaStore, $first_name!
-    Thank you for registering. Your account has been successfully created.";
+                <p style="color:#555555;line-height:1.8;">
+                    We're excited to have you as part of our shopping community.
+                    Explore our collection and discover styles you'll love.
+                </p>
+
+                <div style="text-align:center;margin:30px 0;">
+                    <a href="https://cozastore.site.je/"
+                       style="background:#222222;color:#ffffff;text-decoration:none;
+                       padding:14px 30px;display:inline-block;border-radius:4px;
+                       font-weight:bold;">
+                        START SHOPPING
+                    </a>
+                </div>
+
+                <p style="color:#555555;line-height:1.7;">
+                    Happy Shopping!<br>
+                    <strong>CozaStore Support Team</strong>
+                </p>
+            </div>
+
+            <div style="background:#222222;padding:20px;text-align:center;">
+                <p style="color:#ffffff;margin:0;">Thank you for choosing CozaStore!</p>
+                <p style="color:#aaaaaa;font-size:12px;margin-bottom:0;">
+                    This is an automated welcome email.
+                </p>
+            </div>
+
+        </div>
+    </div>
+    HTML;
+
+    $mail->AltBody = "Welcome to CozaStore, $first_name $last_name!\n\nYour account has been successfully created.\n\nExplore our collection at https://cozastore.site.je/\n\nHappy Shopping!\nCozaStore Support Team";
 
     $mail->send();
+
 
 } catch (\Throwable $e) {
 
