@@ -8,7 +8,8 @@ if (!isset($_SESSION['admin_id'])) {
     header("Location: login.php");
     exit();
 }
-
+// Mark all customer messages as read
+$pdo->query("UPDATE contact_messages SET is_read = 1 WHERE is_read = 0");
 $message = "";
 $message_type = "";
 

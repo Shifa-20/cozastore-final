@@ -10,7 +10,7 @@ if (!isset($_SESSION['admin_id'])) {
 
 $message = "";
 $message_type = "";
-
+$unread_messages = 0;
 // Fetch counts for dashboard widgets safely
 try {
     // 1. Total Products Count
@@ -32,6 +32,10 @@ try {
     // 5. Cancelled Orders Count
     $cancel_stmt = $pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'Cancelled'");
     $cancelled_orders = $cancel_stmt->fetchColumn();
+
+    // 6. Unread Messages Count
+    $unread_stmt = $pdo->query("SELECT COUNT(*) FROM messages WHERE is_read = 0");
+    $unread_messages = $unread_stmt->fetchColumn();
 
 } catch (PDOException $e) {
     $message = "Database Error: " . $e->getMessage();
@@ -135,9 +139,14 @@ try {
                     <a href="delete_attribute.php" class="nav-link"><i class="fa-solid fa-palette me-3"></i>Delete Size and Color</a>
                 </li>
                 <li>
-                     <a href="contact_messages.php" class="nav-link">
-                       <i class="fa-solid fa-envelope me-3"></i>Customers Messages
-                     </a>
+                    <a href="contact_messages.php" class="nav-link">
+                        <i class="fa-solid fa-envelope me-3"></i>Customers Messages
+                          <?php if ($unread_messages > 0): ?>
+                            <span class="badge bg-danger ms-2">
+                                <?php echo $unread_messages;?>
+                            </span>
+                          <?php endif; ?>
+                    </a>
                 </li>
             </ul>
             <hr class="text-muted">
