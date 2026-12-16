@@ -87,30 +87,93 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                 $mail->setFrom(ADMIN_EMAIL, ADMIN_NAME);
                 $mail->addAddress($order['email'], $order['first_name']);
 
-                $mail->isHTML(false);
-                $mail->Subject = "CozaStore Order {$status} - {$order['order_number']}";
-
-                if ($status === 'Dispatched') {
-                    $mail->Body =
-                        "Hello {$order['first_name']},\n\n" .
-                        "Your order {$order['order_number']} has been dispatched successfully.\n\n" .
-                        "Thank you for shopping with CozaStore!\n\n" .
-                        "Regards,\nCozaStore Support";
+                $mail->isHTML(true);
+                $safeName = htmlspecialchars($order['first_name'], ENT_QUOTES, 'UTF-8');
+                $safeOrderNumber = htmlspecialchars($order['order_number'], ENT_QUOTES, 'UTF-8');
+                if($status === 'Dispatched'){
+                    $emailHeading = 'Your Order Has Been Dispatched';
+                    $emailMessage = 'Great news! Your order has been successfully dispatched and is on its way.';
+                    $statusLabel = 'DISPATCHED';
+                    $extraMessage = 'Thank you for shopping with CozaStore. We hope you enjoy your purchase!';
                 } else {
-                    $mail->Body =
-                        "Hello {$order['first_name']},\n\n" .
-                        "Your order {$order['order_number']} has been cancelled.\n\n" .
-                        "If you have any questions, please contact CozaStore Support.\n\n" .
-                        "Regards,\nCozaStore Support";
+                    $emailHeading = 'Your Order Has Been Cancelled';
+                    $emailMessage = 'We regret to inform you that your order has been cancelled.';
+                    $statusLabel = 'CANCELLED';
+                    $extraMessage = 'If you have any questions about this cancellation, please contact our support team.';
                 }
+                 $mail->Subject = "CozaStore Order {$status} - {$safeOrderNumber}";
+
+                $mail->Body = <<<HTML
+                <div style="background:#f4f4f4;padding:30px;font-family:Arial,sans-serif;">
+                    <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:8px;overflow:hidden;">
+
+                        <div style="background:#222222;padding:25px;text-align:center;">
+                            <h1 style="color:#ffffff;margin:0;letter-spacing:3px;">COZASTORE</h1>
+                            <p style="color:#cccccc;margin:8px 0 0;">FASHION • STYLE • COMFORT</p>
+                        </div>
+
+                        <div style="padding:35px 30px;">
+                            <h2 style="color:#222222;">{$emailHeading}</h2>
+
+                            <p style="color:#555555;">Hello {$safeName},</p>
+
+                            <p style="color:#555555;line-height:1.8;">
+                                {$emailMessage}
+                            </p>
+
+                            <div style="background:#f4f4f4;padding:20px;border-radius:6px;margin:25px 0;text-align:center;">
+                                <p style="color:#777777;margin:0 0 8px;">ORDER NUMBER</p>
+                                <h3 style="color:#222222;margin:0;">{$safeOrderNumber}</h3>
+                                <p style="color:#222222;font-weight:bold;margin:15px 0 0;">
+                                    {$statusLabel}
+                                </p>
+                            </div>
+
+                            <p style="color:#555555;line-height:1.8;">
+                                {$extraMessage}
+                            </p>
+
+                            <div style="text-align:center;margin:30px 0;">
+                                <a href="https://cozastore.site.je/"
+                                   style="background:#222222;color:#ffffff;text-decoration:none;
+                                   padding:14px 30px;display:inline-block;border-radius:4px;
+                                   font-weight:bold;">
+                                    VISIT COZASTORE
+                                </a>
+                            </div>
+
+                            <p style="color:#555555;line-height:1.7;">
+                                Regards,<br>
+                                <strong>CozaStore Support Team</strong>
+                            </p>
+                        </div>
+
+                        <div style="background:#222222;padding:20px;text-align:center;">
+                            <p style="color:#ffffff;margin:0;">Thank you for choosing CozaStore!</p>
+                            <p style="color:#aaaaaa;font-size:12px;margin-bottom:0;">
+                                This is an automated order notification.
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+                HTML;
+
+                $mail->AltBody = "Hello {$order['first_name']},
+                  Your order {$order['order_number']} has been {$status}.
+                  {$extraMessage}
+                  Visit CozaStore: https://cozastore.site.je/
+                  Regards,
+                  CozaStore Support Team";
 
                 $mail->send();
 
                 $message = "Order successfully marked as {$status}. Customer email sent.";
-
+                $message_type = "success";
           } catch (MailException $e) {
-    $message = "Email Error: " . $e->getMessage();
+    $message = "Order status updated, but customer email could not be sent.";
     $message_type = "warning";
+    error_log("Order status email error: " . $e->getMessage());
 }
 
             $message_type = "success";
