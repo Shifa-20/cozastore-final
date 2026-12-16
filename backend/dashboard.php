@@ -145,7 +145,7 @@ $unread_messages = $unread_stmt->fetchColumn();
                             <span class="badge bg-danger ms-2">
                                 <?php echo $unread_messages;?>
                             </span>
-                          <?php endif; ?>
+                            <?php endif; ?>
                     </a>
                 </li>
             </ul>
