@@ -1,17 +1,8 @@
 
 <?php
-
-use PHPMailer\PHPMailer\PHPMailer;
-
 session_start();
-
 require_once '../config/db.php';
 
-require_once '../config/email_config.php';
-
-require_once '../PHPMailer/Exception.php';
-require_once '../PHPMailer/PHPMailer.php';
-require_once '../PHPMailer/SMTP.php';
 // Get customer session
 $user_id = $_SESSION['user_id'] ?? null;
 
@@ -116,57 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_name'] = $user['first_name'] . ' ' . $user['last_name'];
                     $_SESSION['user_email'] = $user['email'];
-                    // Send login notification email
-try {
-
-    $mail = new PHPMailer(true);
-
-    $mail->isSMTP();
-    $mail->Host = SMTP_HOST;
-    $mail->SMTPAuth = true;
-    $mail->Username = SMTP_USERNAME;
-    $mail->Password = SMTP_PASSWORD;
-    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-    $mail->Port = SMTP_PORT;
-
-    // Sender details
-    $mail->setFrom(ADMIN_EMAIL, ADMIN_NAME);
-
-    // Customer email
-    $mail->addAddress(
-        $user['email'],
-        $user['first_name'] . ' ' . $user['last_name']
-    );
-
-    // Email content
-    $mail->isHTML(true);
-    $mail->Subject = 'New Login to Your CozaStore Account';
-
-    $mail->Body = "
-        <h2>Hello " . htmlspecialchars($user['first_name']) . "!</h2>
-
-        <p>You have successfully logged in to your CozaStore account.</p>
-
-        <p>If this login was made by you, no action is required.</p>
-
-        <p>If you do not recognize this activity, please change your password.</p>
-
-        <br>
-        <p>Regards,<br>CozaStore Team</p>
-    ";
-
-    $mail->AltBody = "Hello " . $user['first_name'] . "!
-    You have successfully logged in to your CozaStore account.
-    If this was not you, please change your password.";
-
-    $mail->send();
-
-} catch (\Throwable $e) {
-
-    // Log email error without interrupting login
-    error_log("Login notification email error: " . $e->getMessage());
-
-}
+                    
                     // Return to the original destination
                     if ($redirect === 'checkout') {
                         header("Location: checkout.php");
