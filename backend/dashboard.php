@@ -163,7 +163,7 @@ $unread_messages = $unread_stmt->fetchColumn();
                     <h1 class="fw-bold text-slate-800 m-0">Admin Dashboard</h1>
                     <p class="text-muted m-0 mt-1">Overview of store statistics and order system.</p>
                     <?php if ($unread_messages > 0): ?>
-    <div class="alert alert-danger d-flex align-items-center mt-3 mb-4">
+    <div class="alert alert-success d-flex align-items-center mt-3 mb-4">
         <i class="fa-solid fa-bell me-3"></i>
         <div>
             <strong>New Customer Messages!</strong>
