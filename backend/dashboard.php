@@ -34,8 +34,8 @@ try {
     $cancelled_orders = $cancel_stmt->fetchColumn();
 
     // 6. Unread Messages Count
-    $unread_stmt = $pdo->query("SELECT COUNT(*) FROM messages WHERE is_read = 0");
-    $unread_messages = $unread_stmt->fetchColumn();
+$unread_stmt = $pdo->query("SELECT COUNT(*) FROM contact_messages WHERE is_read = 0");
+$unread_messages = $unread_stmt->fetchColumn();
 
 } catch (PDOException $e) {
     $message = "Database Error: " . $e->getMessage();
