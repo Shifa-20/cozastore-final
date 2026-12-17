@@ -25,7 +25,7 @@ jobs:
           timeout: 300000 
           local-dir: ./
           server-dir: /htdocs/
-          dry-run: true
+          dry-run: false
           exclude: |
             **/.git*
             **/.git*/**
