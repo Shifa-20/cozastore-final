@@ -193,7 +193,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         
                     </div>
                     <button type="submit"
-                            class="flex-c-m stext-101 c10 size-121 bg3 bor1 hov-btn3 p-lr-15 trans-04 w-100">
+                            class="flex-c-m stext-101 c10 size-121 bg3 bor1 hov-btn3 p-lr-15 trans-04 w-100"
+                            style="color:#ffffff;">
+                            
                         Send Reset Link
                     </button>
                     </form>
@@ -203,7 +205,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
             </div>
             </div>
                         </div>
-                        
+
         </section>
     </body>
 </html>
