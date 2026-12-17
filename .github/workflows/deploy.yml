@@ -23,6 +23,6 @@ jobs:
           port: 21
           protocol: ftp
           timeout: 180000 
-          local-dir: ./
-          server-dir: /htdocs/
+          local-dir: ./ftp-test/
+          server-dir: /htdocs/assests/images/
           dry-run: false
