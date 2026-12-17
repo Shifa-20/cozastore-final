@@ -22,11 +22,6 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           port: 21
           protocol: ftp
-          local-dir: ./
-          server-dir: htdocs/
+          local-dir: ./ftp-test/
+          server-dir: /htdocs/deploy-test/
           dry-run: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/.github/**
-            **/node_modules/**
