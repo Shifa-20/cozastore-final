@@ -22,7 +22,13 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           port: 21
           protocol: ftp
-          timeout: 180000 
-          local-dir: ./ftp-test/
-          server-dir: /htdocs/assests/images/
+          timeout: 300000 
+          local-dir: ./
+          server-dir: /htdocs/
           dry-run: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/ftp-test/**
