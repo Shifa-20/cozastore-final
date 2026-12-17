@@ -28,7 +28,7 @@ if ($user_id !== null) {
 $cart_count = 0;
 
 if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
-    foreach ($_SESSION['cart'] as $item) {
+    foreach ($_SESSION['cart'] as $item) { 
         $cart_count += isset($item['quantity'])
             ? (int)$item['quantity'] : 1;
     }
@@ -386,6 +386,11 @@ if (!empty($register_params)) {
                             <input class="stext-111 cl2 plh3 size-116 p-lr-20"
                                    type="password" name="password"
                                    placeholder="Password" required>
+                        </div>
+                        <div class="text-right m-b-20">
+                            <a href="forgot_password.php" style="color: #717fe0;">
+                                Forgot Password?
+                            </a>
                         </div>
 
                         <button type="submit"
