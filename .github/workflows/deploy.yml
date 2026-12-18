@@ -34,3 +34,4 @@ jobs:
             **/ftp-test/**
             assests/images/**
             uploads/**
+            assests/vendor/lightbox2/images/**.
