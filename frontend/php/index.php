@@ -1,16 +1,35 @@
 <?php
+
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
+
+register_shutdown_function(function () {
+    $error = error_get_last();
+
+    if ($error !== null && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
+        echo '<pre>';
+        print_r($error);
+        echo '</pre>';
+    }
+});
+
+
 session_start();
+
+
 require_once '../../config/db.php';
+
+
 
 // Check or mimic active user session status
 $user_id = $_SESSION['user_id'] ?? null;
 
+
 // ===================================================
 // DYNAMIC FEATURE: CALCULATE LIVE WISHLIST COUNTER
 // ===================================================
+
 $wishlist_count = 0;
 if ($user_id !== null){
     try {
@@ -34,6 +53,7 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
         $cart_count += isset($item['quantity']) ? (int)$item['quantity'] : 1;
     }
 }
+
 
 // 1. Capture filters from the URL query string
 $current_cat = isset($_GET['category']) ? strtolower(trim($_GET['category'])) : '';
@@ -382,7 +402,7 @@ try {
 			</div>
 		</div>
 	</div>
-
+    
 	<!-- Slider -->
 	<section class="section-slide">
 		<div class="wrap-slick1">
@@ -710,7 +730,7 @@ try {
 					</div>
 				</div>
 			</div>
-
+            
 			<div class="row isotope-grid">
                 <?php if (!empty($db_products)): ?>
                     <?php foreach ($db_products as $item): ?>
@@ -799,7 +819,6 @@ try {
 
 	<!-- Footer -->
 	<?php include '../../includes/footer.php'; ?>
-
 	<!-- Back to top -->
 	<div class="btn-back-to-top" id="myBtn">
 		<span class="symbol-btn-back-to-top">
