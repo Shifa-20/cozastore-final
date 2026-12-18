@@ -32,3 +32,4 @@ jobs:
             **/.github/**
             **/node_modules/**
             **/ftp-test/**
+            assests/images/**
