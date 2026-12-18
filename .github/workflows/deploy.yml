@@ -33,3 +33,4 @@ jobs:
             **/node_modules/**
             **/ftp-test/**
             assests/images/**
+            uploads/**
