@@ -159,10 +159,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <title>Reset Password - CozaStore</title>
 
-    <link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="../fonts/font-awesome-4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet" href="../css/util.css">
-    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../assests/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../assests/fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../assests/css/util.css">
+    <link rel="stylesheet" href="../assests/css/main.css">
 </head>
 
 <body>
