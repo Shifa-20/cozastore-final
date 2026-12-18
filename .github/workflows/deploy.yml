@@ -24,7 +24,7 @@ jobs:
           protocol: ftp
           timeout: 300000 
           local-dir: ./
-          server-dir: /htdocs/
+          server-dir: /cozastore.site.je/htdocs/
           dry-run: false
           exclude: |
             **/.git*
