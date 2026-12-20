@@ -21,10 +21,10 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           port: 21
-          protocol: ftps
-          timeout: 300000 
+          protocol: ftp
+          timeout: 300000
           local-dir: ./
-          server-dir: /cozastore.site.je/htdocs/
+          server-dir: /htdocs/
           dry-run: false
           exclude: |
             **/.git*
@@ -34,3 +34,4 @@ jobs:
             **/ftp-test/**
             assests/vendor/lightbox2/images/**
             assests/images/**
+            uploads/**
