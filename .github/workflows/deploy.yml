@@ -32,6 +32,4 @@ jobs:
             **/.github/**
             **/node_modules/**
             **/ftp-test/**
-            assests/vendor/lightbox2/images/**
-            assests/images/**
-            uploads/**
+            
