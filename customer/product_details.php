@@ -3,7 +3,19 @@ session_start();
 require_once '../config/db.php';
 
 $user_id = $_SESSION['user_id'] ?? null;
+// Get existing quantity of this product from cart
+$existing_quantity = 1;
 
+if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
+    foreach ($_SESSION['cart'] as $cart_item) {
+        $cart_product_id = (int)($cart_item['product_id'] ?? 0);
+
+        if ($cart_product_id === (int)($_GET['id'] ?? 0)) {
+            $existing_quantity = (int)($cart_item['quantity'] ?? 1);
+            break;
+        }
+    }
+}
 // Validate product ID from URL
 $product_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 if ($product_id <= 0) {
@@ -25,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
     $found = false;
     foreach ($_SESSION['cart'] as &$cart_item) {
         if ((int)$cart_item['product_id'] === $product_id && $cart_item['size'] === $size && $cart_item['color'] === $color) {
-            $cart_item['quantity'] += $qty;
+            $cart_item['quantity'] = $qty;
             $found = true;
             break;
         }
@@ -341,9 +353,12 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 							<?php echo htmlspecialchars($product['name']); ?>
 						</h4>
 
-						<span class="mtext-106 cl2">
-							$<?php echo number_format((float)$product['price'], 2); ?>
-						</span>
+						<div class="p-t-15">
+    <span class="stext-102 cl3">Total Amount:</span>
+    <h4 class="mtext-106 cl2" id="product-total">
+        $<?php echo number_format((float)$product['price'], 2); ?>
+    </h4>
+</div>
 
 						<p class="stext-102 cl3 p-t-23">
 							<?php echo !empty($product['description']) ? nl2br(htmlspecialchars($product['description'])) : 'High-quality apparel crafted for everyday comfort and timeless style.'; ?>
@@ -397,7 +412,11 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 											<i class="fs-16 zmdi zmdi-minus"></i>
 										</div>
 
-										<input class="mtext-104 cl3 txt-center num-product" type="number" name="num-product" value="1" min="1">
+										<input class="mtext-104 cl3 txt-center num-product"
+                                               type="number"
+                                               name="num-product"
+                                               value="<?php echo $existing_quantity; ?>"
+                                               min="1">
 
 										<div class="btn-num-product-up cl8 hov-btn3 trans-04 flex-c-m">
 											<i class="fs-16 zmdi zmdi-plus"></i>
@@ -588,6 +607,39 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 	</script>
 <!--===============================================================================================-->
 	<script src="../assests/js/main.js"></script>
+    <script>
+$(document).ready(function () {
 
+    var productPrice = <?php echo json_encode((float)$product['price']); ?>;
+
+    function updateProductTotal() {
+
+        var quantity = parseInt($('.num-product').val()) || 1;
+
+        if (quantity < 1) {
+            quantity = 1;
+            $('.num-product').val(1);
+        }
+
+        var total = productPrice * quantity;
+
+        $('#product-total').text('$' + total.toFixed(2));
+    }
+
+    // Update when quantity is typed
+    $('.num-product').on('input change', function () {
+        updateProductTotal();
+    });
+
+    // Update when plus or minus buttons are clicked
+    $('.btn-num-product-up, .btn-num-product-down').on('click', function () {
+        setTimeout(updateProductTotal, 50);
+    });
+
+    // Initial calculation
+    updateProductTotal();
+
+});
+</script>
 </body>
 </html>

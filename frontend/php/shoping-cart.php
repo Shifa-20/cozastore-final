@@ -57,31 +57,98 @@ try {
     $wishlist_count = 0;
 }
 
-// Handle Quantity Updates Action via POST
-if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
-    (isset($_POST['update_cart']) || isset($_POST['auto_update_cart'])))  {
-    if (!empty($_SESSION['cart']) && isset($_POST['cart_qty'])) {
+
+// Handle Cart Quantity Updates
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST' &&
+    (isset($_POST['update_cart']) || isset($_POST['auto_update_cart']) || isset($_POST['ajax_cart_update']))
+) {
+    if (isset($_POST['cart_qty']) && !empty($_SESSION['cart'])) {
+
         foreach ($_POST['cart_qty'] as $key => $new_qty) {
+
             $key = intval($key);
             $new_qty = intval($new_qty);
-            if (isset($_SESSION['cart'][$key]) && $new_qty > 0) {
-                $_SESSION['cart'][$key]['quantity'] = $new_qty;
+
+            if (isset($_SESSION['cart'][$key])) {
+
+                if ($new_qty <= 0) {
+                    unset($_SESSION['cart'][$key]);
+                } else {
+                    $_SESSION['cart'][$key]['quantity'] = $new_qty;
+                }
             }
         }
-    }
-    header("Location: shoping-cart.php");
-    exit();
-}
 
-// Handle Item Removal Action
-if (isset($_GET['action']) && $_GET['action'] === 'remove') {
-    $remove_key = intval($_GET['key']);
-    if (isset($_SESSION['cart'][$remove_key])) {
-        unset($_SESSION['cart'][$remove_key]);
-        $_SESSION['cart'] = array_values($_SESSION['cart']); // Re-index array
+        $_SESSION['cart'] = array_values($_SESSION['cart']);
     }
+
+    // AJAX request: return updated totals without refreshing
+    if (isset($_POST['ajax_cart_update'])) {
+
+        $grand_total = 0;
+        $item_subtotals = [];
+
+        foreach ($_SESSION['cart'] as $key => $item) {
+
+            $product_price = isset($item['price']) ? (float)$item['price'] : 0;
+
+            if ($product_price <= 0) {
+                $product_id = (int)($item['product_id'] ?? $item['id'] ?? 0);
+
+                if ($product_id > 0) {
+                    $price_stmt = $pdo->prepare("SELECT price FROM products WHERE id = :id LIMIT 1");
+                    $price_stmt->execute(['id' => $product_id]);
+                    $product_price = (float)$price_stmt->fetchColumn();
+                }
+            }
+
+            $quantity = (int)($item['quantity'] ?? 0);
+            $item_subtotal = $product_price * $quantity;
+
+            $item_subtotals[$key] = number_format($item_subtotal, 2, '.', '');
+            $grand_total += $item_subtotal;
+        }
+
+        // Recalculate coupon discount
+        $discount = 0;
+
+        if (isset($_SESSION['coupon']) && $grand_total > 0) {
+
+            $coupon = $_SESSION['coupon'];
+
+            if ($grand_total >= (float)$coupon['min_order']) {
+
+                if ($coupon['discount_type'] === 'percent') {
+                    $discount = ($grand_total * (float)$coupon['discount_value']) / 100;
+                } else {
+                    $discount = min($grand_total, (float)$coupon['discount_value']);
+                }
+
+            } else {
+                unset($_SESSION['coupon']);
+            }
+        }
+
+        $final_total = max(0, $grand_total - $discount);
+
+        header('Content-Type: application/json');
+
+        echo json_encode([
+            'success' => true,
+            'empty' => empty($_SESSION['cart']),
+            'item_subtotals' => $item_subtotals,
+            'subtotal' => number_format($grand_total, 2, '.', ''),
+            'discount' => number_format($discount, 2, '.', ''),
+            'final_total' => number_format($final_total, 2, '.', ''),
+            'cart_count' => array_sum(array_column($_SESSION['cart'], 'quantity'))
+        ]);
+
+        exit;
+    }
+
     header("Location: shoping-cart.php");
-    exit();
+    exit;
 }
 
 // --- COUPON LOGIC & AVAILABLE COUPONS ---
@@ -167,9 +234,9 @@ try {
 						</a>
 
 						<a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php?return=' . urlencode('frontend/php/shoping-cart.php'); ?>"
-   class="flex-c-m trans-04 p-lr-25">
-   My Account
-</a>
+                           class="flex-c-m trans-04 p-lr-25">
+                             My Account
+                        </a>
 
 					</div>
 				</div>
@@ -202,10 +269,10 @@ try {
                         </a>
                         <div>
                            <a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php?return=' . urlencode('frontend/php/shoping-cart.php'); ?>"
-   class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
-   style="font-size: 24px;">
-   <i class="zmdi zmdi-account"></i>
-</a>
+                              class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
+                              style="font-size: 24px;">
+                              <i class="zmdi zmdi-account"></i>
+                           </a>
                         </div>
                     </div>
                 </nav>
@@ -242,8 +309,16 @@ try {
 
     <div class="bg0 p-t-40 p-b-85">
         <div class="container">
+            <div id="ajax-empty-cart" class="text-center py-5" style="display: none;">
+    <i class="zmdi zmdi-shopping-basket cl4 p-b-15" style="font-size: 60px;"></i>
+    <h5 class="mtext-105 cl2">Your cart is currently empty!</h5>
+    <a href="index.php" class="flex-c-m stext-101 cl0 size-116 bg3 bor14 hov-btn3 p-lr-15 trans-04 pointer m-t-20"
+       style="max-width: 250px; margin-left: auto; margin-right: auto;">
+        Continue Shopping
+    </a>
+</div>
             <?php if (!empty($_SESSION['cart'])): ?>
-                <form action="shoping-cart.php" method="POST">
+                <form id="cart-form" action="shoping-cart.php" method="POST">
                     <div class="row">
                         <div class="col-lg-10 col-xl-7 m-lr-auto m-b-50">
                             <div class="m-l-25 m-r--38 m-lr-0-xl">
@@ -307,13 +382,16 @@ try {
                                                     <div class="btn-num-product-down cl8 hov-cl1 trans-04 flex-c-m">
                                                         <i class="fs-16 zmdi zmdi-minus"></i>
                                                     </div>
-                                                    <input class="mtext-104 cl3 txt-center num-product" type="number" name="cart_qty[<?php echo $key; ?>]" value="<?php echo $item_qty; ?>" min="1">
+                                                    <input class="mtext-104 cl3 txt-center num-product" type="number" name="cart_qty[<?php echo $key; ?>]" value="<?php echo $item_qty; ?>" min="0">
                                                     <div class="btn-num-product-up cl8 hov-cl1 trans-04 flex-c-m">
                                                         <i class="fs-16 zmdi zmdi-plus"></i>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td class="column-5">$<?php echo number_format($subtotal, 2); ?></td>
+                                            <td class="column-5 item-subtotal"
+                                                data-price="<?php echo htmlspecialchars((string)$item_price); ?>">
+                                                   $<?php echo number_format($subtotal, 2); ?>
+                                            </td>
                                             <td class="column-6" style="padding-right: 20px; text-align: center;">
                                                 <a href="shoping-cart.php?action=remove&key=<?php echo $key; ?>" class="fs-18 cl2 hov-cl1 trans-04">
                                                     <i class="fa fa-trash"></i>
@@ -357,14 +435,20 @@ try {
 
                                 <div class="flex-w flex-t bor12 p-b-13">
                                     <div class="size-208"><span class="stext-110 cl2">Subtotal:</span></div>
-                                    <div class="size-209"><span class="mtext-110 cl2">$<?php echo number_format($grand_total, 2); ?></span></div>
+                                    <div class="size-209">
+                                        <span class="mtext-110 cl2" id="cart-subtotal">
+                                           $<?php echo number_format($grand_total, 2); ?>
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <?php if ($discount > 0): ?>
-                                <div class="flex-w flex-t bor12 p-t-15 p-b-13">
+                                <div class="flex-w flex-t bor12 p-t-15 p-b-13" id="discount-row">
                                     <div class="size-208"><span class="stext-110 text-success">Discount (<?php echo htmlspecialchars($applied_code); ?>):</span></div>
                                     <div class="size-209">
-                                        <span class="mtext-110 text-success">-$<?php echo number_format($discount, 2); ?></span>
+                                        <span class="mtext-110 text-success" id="discount-amount">
+                                             -$<?php echo number_format($discount, 2); ?>
+                                        </span>
                                         <a href="shoping-cart.php?remove_coupon=1" class="text-danger small d-block">[Remove]</a>
                                     </div>
                                 </div>
@@ -372,7 +456,11 @@ try {
 
                                 <div class="flex-w flex-t p-t-27 p-b-33">
                                     <div class="size-208"><span class="mtext-101 cl2">Total:</span></div>
-                                    <div class="size-209 p-t-1"><span class="mtext-110 cl2">$<?php echo number_format($final_total, 2); ?></span></div>
+                                    <div class="size-209 p-t-1">
+                                        <span class="mtext-110 cl2" id="final-total">
+                                            $<?php echo number_format($final_total, 2); ?>
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <!-- Available Coupons Box -->
@@ -535,22 +623,91 @@ try {
 <!--===============================================================================================-->
 	<script src="../../assests/js/main.js"></script>
     <script>
-document.querySelectorAll('.btn-num-product-up, .btn-num-product-down')
-.forEach(function(button) {
-    button.addEventListener('click', function() {
-        setTimeout(function() {
-            const form = button.closest('form');
+document.addEventListener('DOMContentLoaded', function () {
 
-            if (form) {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'auto_update_cart';
-                input.value = '1';
-                form.appendChild(input);
-                form.submit();
+    const cartForm = document.getElementById('cart-form');
+    const emptyMessage = document.getElementById('ajax-empty-cart');
+
+    if (!cartForm) return;
+
+    let updateTimer;
+
+    function updateCart() {
+
+        const formData = new FormData(cartForm);
+        formData.append('ajax_cart_update', '1');
+
+        fetch('shoping-cart.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+
+            if (!data.success) return;
+
+            if (data.empty) {
+                cartForm.style.display = 'none';
+                emptyMessage.style.display = 'block';
+                return;
             }
-        }, 200);
+
+            const rows = cartForm.querySelectorAll('.table_row');
+
+            rows.forEach((row, index) => {
+
+                const input = row.querySelector('.num-product');
+
+                if (input) {
+                    input.name = 'cart_qty[' + index + ']';
+                }
+
+                const subtotalCell = row.querySelector('.item-subtotal');
+
+                if (subtotalCell && data.item_subtotals[index] !== undefined) {
+                    subtotalCell.textContent =
+                        '$' + Number(data.item_subtotals[index]).toFixed(2);
+                }
+            });
+
+            document.getElementById('cart-subtotal').textContent =
+                '$' + Number(data.subtotal).toFixed(2);
+
+            document.getElementById('final-total').textContent =
+                '$' + Number(data.final_total).toFixed(2);
+
+            const discountRow = document.getElementById('discount-row');
+
+            if (discountRow) {
+                if (Number(data.discount) > 0) {
+                    discountRow.style.display = '';
+                    document.getElementById('discount-amount').textContent =
+                        '-$' + Number(data.discount).toFixed(2);
+                } else {
+                    discountRow.style.display = 'none';
+                }
+            }
+        })
+        .catch(error => console.error('Cart update error:', error));
+    }
+
+    cartForm.addEventListener('change', function (event) {
+        if (event.target.classList.contains('num-product')) {
+            clearTimeout(updateTimer);
+            updateTimer = setTimeout(updateCart, 300);
+        }
     });
+
+    cartForm.addEventListener('click', function (event) {
+        if (
+            event.target.closest('.btn-num-product-up') ||
+            event.target.closest('.btn-num-product-down')
+        ) {
+            clearTimeout(updateTimer);
+            updateTimer = setTimeout(updateCart, 300);
+        }
+    });
+
 });
 </script>
 
