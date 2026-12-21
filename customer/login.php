@@ -102,17 +102,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($user['status'] == 1) {
 
                     // Store customer information in session
-                    session_regenerate_id(true);
+                   
+// Store customer information in session
+session_regenerate_id(true);
 
-                    $_SESSION['user_id'] = $user['id'];
-                    $_SESSION['user_name'] = $user['first_name'] . ' ' . $user['last_name'];
-                    $_SESSION['user_email'] = $user['email'];
-                    
-                    // Return to the original destination
-                    // After successful login, always redirect to homepage
-                    header("Location: ../frontend/php/index.php");
+$_SESSION['user_id'] = $user['id'];
+$_SESSION['user_name'] = $user['first_name'] . ' ' . $user['last_name'];
+$_SESSION['user_email'] = $user['email'];
 
-                    exit();
+// Clear guest cart after successful login
+unset($_SESSION['cart']);
+
+// Redirect to homepage
+header("Location: ../frontend/php/index.php");
+exit();
+
 
                 } else {
                     $message = "Your account has been deactivated.";

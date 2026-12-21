@@ -113,7 +113,8 @@ $insert_stmt->execute([
     'last_name' => $last_name,
     'email' => $email,
     'mobile' => $mobile,
-    'password' => $hashed_password
+    'password' => $hashed_password,
+    $new_user_id = $pdo->lastInsertId()
 ]);
 
 // Send welcome email to newly registered customer
@@ -169,7 +170,7 @@ try {
                 </p>
 
                 <div style="text-align:center;margin:30px 0;">
-                    <a href="https://cozastore.site.je/"
+                    <a href="https://cozastore-new.site.je/"
                        style="background:#222222;color:#ffffff;text-decoration:none;
                        padding:14px 30px;display:inline-block;border-radius:4px;
                        font-weight:bold;">
@@ -206,7 +207,6 @@ try {
 }
 
 // Automatically log in the new customer
-$new_user_id = $pdo->lastInsertId();
 
 session_regenerate_id(true);
 
@@ -214,30 +214,16 @@ $_SESSION['user_id'] = $new_user_id;
 $_SESSION['user_name'] = $first_name . ' ' . $last_name;
 $_SESSION['user_email'] = $email;
 
+// Clear guest cart after successful registration
+unset($_SESSION['cart']);
 
-                // Automatically log in the new customer
-                $new_user_id = $pdo->lastInsertId();
-
-                session_regenerate_id(true);
-
-                $_SESSION['user_id'] = $new_user_id;
-                $_SESSION['user_name'] = $first_name . ' ' . $last_name;
-                $_SESSION['user_email'] = $email;
-
-                // Return to the original destination
-                if ($redirect === 'checkout') {
-                    header("Location: checkout.php");
-                } elseif ($return_url !== '') {
-                    header("Location: ../" . ltrim($return_url, '/'));
-                } else {
-                    header("Location: ../frontend/php/index.php");
-                }
-
-                exit();
+// Redirect to homepage
+header("Location: ../frontend/php/index.php");
+exit();
             }
-
-        } catch (PDOException $e) {
-            $message = "Unable to complete registration. Please try again.";
+        } catch (\Throwable $e) {
+            error_log("Registration error: " . $e->getMessage());
+            $message = "Registration could not be completed. Please try again.";
             $message_type = "danger";
         }
     }
