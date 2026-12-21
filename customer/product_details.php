@@ -651,6 +651,14 @@ $(document).ready(function () {
     updateProductTotal();
 
 });
+<script>
+// Automatically refresh product details when returning through browser history
+window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+</script>
 </script>
 </body>
 </html>
