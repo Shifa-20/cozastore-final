@@ -618,18 +618,20 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 	</script>
 <!--===============================================================================================-->
 	<script src="../assests/js/main.js"></script>
-    <script>
+    
+<script>
 $(document).ready(function () {
 
     var productPrice = <?php echo json_encode((float)$product['price']); ?>;
+    var quantityInput = $('.num-product');
 
     function updateProductTotal() {
 
-        var quantity = parseInt($('.num-product').val()) || 1;
+        var quantity = parseInt(quantityInput.val(), 10);
 
-        if (quantity < 1) {
+        if (isNaN(quantity) || quantity < 1) {
             quantity = 1;
-            $('.num-product').val(1);
+            quantityInput.val(1);
         }
 
         var total = productPrice * quantity;
@@ -638,27 +640,25 @@ $(document).ready(function () {
     }
 
     // Update when quantity is typed
-    $('.num-product').on('input change', function () {
-        updateProductTotal();
-    });
+    quantityInput.on('input change', updateProductTotal);
 
-    // Update when plus or minus buttons are clicked
+    // Update after clicking plus or minus
     $('.btn-num-product-up, .btn-num-product-down').on('click', function () {
-        setTimeout(updateProductTotal, 50);
+        setTimeout(updateProductTotal, 100);
     });
 
     // Initial calculation
     updateProductTotal();
 
 });
-<script>
-// Automatically refresh product details when returning through browser history
+
+// Refresh when returning through browser history
 window.addEventListener('pageshow', function (event) {
     if (event.persisted) {
         window.location.reload();
     }
 });
 </script>
-</script>
+
 </body>
 </html>
