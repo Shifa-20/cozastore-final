@@ -623,6 +623,7 @@ try {
 <!--===============================================================================================-->
 	<script src="../../assests/js/main.js"></script>
     <script>
+
 document.addEventListener('DOMContentLoaded', function () {
 
     const cartForm = document.getElementById('cart-form');
@@ -652,6 +653,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
+            // Remove products whose quantity is zero
+            cartForm.querySelectorAll('.table_row').forEach(row => {
+                const input = row.querySelector('.num-product');
+
+                if (input && Number(input.value) <= 0) {
+                    row.remove();
+                }
+            });
+
+            // Update remaining rows and their subtotals
             const rows = cartForm.querySelectorAll('.table_row');
 
             rows.forEach((row, index) => {
@@ -687,28 +698,35 @@ document.addEventListener('DOMContentLoaded', function () {
                     discountRow.style.display = 'none';
                 }
             }
+
         })
         .catch(error => console.error('Cart update error:', error));
     }
 
-    cartForm.addEventListener('change', function (event) {
+    function scheduleCartUpdate() {
+        clearTimeout(updateTimer);
+        updateTimer = setTimeout(updateCart, 300);
+    }
+
+    // Detect typing in quantity input
+    cartForm.addEventListener('input', function (event) {
         if (event.target.classList.contains('num-product')) {
-            clearTimeout(updateTimer);
-            updateTimer = setTimeout(updateCart, 300);
+            scheduleCartUpdate();
         }
     });
 
+    // Detect plus and minus button clicks
     cartForm.addEventListener('click', function (event) {
         if (
             event.target.closest('.btn-num-product-up') ||
             event.target.closest('.btn-num-product-down')
         ) {
-            clearTimeout(updateTimer);
-            updateTimer = setTimeout(updateCart, 300);
+            scheduleCartUpdate();
         }
     });
 
 });
+
 </script>
 
 </body>
