@@ -4,10 +4,12 @@ require_once '../config/db.php';
 
 $user_id = $_SESSION['user_id'] ?? null;
 // Get existing quantity of this product from cart
+// Get existing quantity of this product from cart
 $existing_quantity = 1;
 
 if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     foreach ($_SESSION['cart'] as $cart_item) {
+
         $cart_product_id = (int)($cart_item['product_id'] ?? 0);
 
         if ($cart_product_id === (int)($_GET['id'] ?? 0)) {
@@ -353,10 +355,19 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 							<?php echo htmlspecialchars($product['name']); ?>
 						</h4>
 
-						<div class="p-t-15">
+						<!-- Single Product Price -->
+<div class="p-t-15">
+    <span class="stext-102 cl3">Price:</span>
+    <h4 class="mtext-106 cl2">
+        $<?php echo number_format((float)$product['price'], 2); ?>
+    </h4>
+</div>
+
+<!-- Total Amount Based on Quantity -->
+<div class="p-t-15">
     <span class="stext-102 cl3">Total Amount:</span>
     <h4 class="mtext-106 cl2" id="product-total">
-        $<?php echo number_format((float)$product['price'], 2); ?>
+        $<?php echo number_format((float)$product['price'] * $existing_quantity, 2); ?>
     </h4>
 </div>
 
