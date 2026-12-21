@@ -633,6 +633,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let updateTimer;
 
+    // Send quantity updates to PHP using AJAX
     function updateCart() {
 
         const formData = new FormData(cartForm);
@@ -645,27 +646,38 @@ document.addEventListener('DOMContentLoaded', function () {
         .then(response => response.json())
         .then(data => {
 
-            if (!data.success) return;
-
-            if (data.empty) {
-                cartForm.style.display = 'none';
-                emptyMessage.style.display = 'block';
+            if (!data.success) {
+                console.error('Cart update failed.');
                 return;
             }
 
-            // Remove products whose quantity is zero
-            cartForm.querySelectorAll('.table_row').forEach(row => {
+            // If every product has been removed
+            if (data.empty) {
+
+                cartForm.style.display = 'none';
+
+                if (emptyMessage) {
+                    emptyMessage.style.display = 'block';
+                }
+
+                return;
+            }
+
+            // Remove rows whose quantity is zero
+            cartForm.querySelectorAll('.table_row').forEach(function (row) {
+
                 const input = row.querySelector('.num-product');
 
                 if (input && Number(input.value) <= 0) {
                     row.remove();
                 }
+
             });
 
             // Update remaining rows and their subtotals
             const rows = cartForm.querySelectorAll('.table_row');
 
-            rows.forEach((row, index) => {
+            rows.forEach(function (row, index) {
 
                 const input = row.querySelector('.num-product');
 
@@ -675,58 +687,113 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const subtotalCell = row.querySelector('.item-subtotal');
 
-                if (subtotalCell && data.item_subtotals[index] !== undefined) {
+                if (
+                    subtotalCell &&
+                    data.item_subtotals[index] !== undefined
+                ) {
                     subtotalCell.textContent =
                         '$' + Number(data.item_subtotals[index]).toFixed(2);
                 }
+
             });
 
-            document.getElementById('cart-subtotal').textContent =
-                '$' + Number(data.subtotal).toFixed(2);
+            // Update cart subtotal
+            const cartSubtotal = document.getElementById('cart-subtotal');
 
-            document.getElementById('final-total').textContent =
-                '$' + Number(data.final_total).toFixed(2);
+            if (cartSubtotal) {
+                cartSubtotal.textContent =
+                    '$' + Number(data.subtotal).toFixed(2);
+            }
 
+            // Update final total
+            const finalTotal = document.getElementById('final-total');
+
+            if (finalTotal) {
+                finalTotal.textContent =
+                    '$' + Number(data.final_total).toFixed(2);
+            }
+
+            // Update coupon discount
             const discountRow = document.getElementById('discount-row');
+            const discountAmount = document.getElementById('discount-amount');
 
             if (discountRow) {
+
                 if (Number(data.discount) > 0) {
+
                     discountRow.style.display = '';
-                    document.getElementById('discount-amount').textContent =
-                        '-$' + Number(data.discount).toFixed(2);
+
+                    if (discountAmount) {
+                        discountAmount.textContent =
+                            '-$' + Number(data.discount).toFixed(2);
+                    }
+
                 } else {
                     discountRow.style.display = 'none';
                 }
+
             }
 
         })
-        .catch(error => console.error('Cart update error:', error));
+        .catch(function (error) {
+            console.error('Cart update error:', error);
+        });
+
     }
 
+    // Delay updates slightly while the user is typing
     function scheduleCartUpdate() {
+
         clearTimeout(updateTimer);
-        updateTimer = setTimeout(updateCart, 300);
+
+        updateTimer = setTimeout(function () {
+            updateCart();
+        }, 300);
+
     }
 
-    // Detect typing in quantity input
+    // Detect manual quantity changes
     cartForm.addEventListener('input', function (event) {
+
         if (event.target.classList.contains('num-product')) {
             scheduleCartUpdate();
         }
+
+    });
+
+    // Prevent Enter from submitting the entire cart form
+    cartForm.addEventListener('keydown', function (event) {
+
+        if (
+            event.key === 'Enter' &&
+            event.target.classList.contains('num-product')
+        ) {
+            event.preventDefault();
+
+            clearTimeout(updateTimer);
+            updateCart();
+        }
+
     });
 
     // Detect plus and minus button clicks
     cartForm.addEventListener('click', function (event) {
-        if (
-            event.target.closest('.btn-num-product-up') ||
-            event.target.closest('.btn-num-product-down')
-        ) {
+
+        const quantityButton = event.target.closest(
+            '.btn-num-product-up, .btn-num-product-down'
+        );
+
+        if (quantityButton) {
+
+            // Prevent the button from submitting the cart form
+            event.preventDefault();
+
             scheduleCartUpdate();
         }
+
     });
 
 });
-
 </script>
 
 </body>
