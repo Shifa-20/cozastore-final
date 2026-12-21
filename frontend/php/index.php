@@ -747,11 +747,11 @@ try {
                                     $carousel_id = "carouselProduct_" . intval($item['id']);
                                     ?>
                                     
-                                    <div id="<?php echo $carousel_id; ?>" class="carousel slide" data-ride="carousel" data-interval="false" style="min-height: 330px; background: #f7f7f7;">
+                                    <div id="<?php echo $carousel_id; ?>" class="carousel slide" data-ride="carousel" data-interval="false" style="min-height: 250px; background: #f7f7f7;">
                                         <div class="carousel-inner">
                                             <?php foreach ($product_images as $index => $img): ?>
                                                 <div class="carousel-item <?php echo ($index === 0) ? 'active' : ''; ?>">
-                                                    <img class="d-block w-100" src="../../uploads/products/<?php echo rawurlencode(trim($img)); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>" style="object-fit: cover; height: 330px;">
+                                                    <img class="d-block w-100" src="../../uploads/products/<?php echo rawurlencode(trim($img)); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>" style="object-fit: cover; height: 250px;">
                                                 </div>
                                             <?php endforeach; ?>
                                         </div>
