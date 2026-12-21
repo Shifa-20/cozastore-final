@@ -112,10 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'expires_at' => $expiresAt
                 ]);
 
-                // LOCAL reset link for XAMPP testing
-                $resetLink = 'http://localhost/cozastore-master/cozastore-master/customer/reset_password.php?token='
-                    . urlencode($token);
-
+               // LIVE reset link for InfinityFree website
+                $resetLink = 'https://cozastore-new.free.je/customer/reset_password.php?token='
+                  . urlencode($token);
                 // Send reset email
                 try {
 
@@ -255,13 +254,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             Help & FAQs
                         </a>
 
-                        <a href="<?php echo ($user_id !== null)
-                            ? '../frontend/php/profile.php'
-                            : 'login.php'; ?>"
-                           class="flex-c-m trans-04 p-lr-25">
-                            My Account
-                        </a>
-
                     </div>
 
                 </div>
@@ -340,17 +332,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            data-notify="<?php echo $wishlist_count; ?>">
 
                             <i class="zmdi zmdi-favorite-outline"></i>
-
-                        </a>
-
-
-                        <a href="<?php echo ($user_id !== null)
-                            ? '../frontend/php/profile.php'
-                            : 'login.php'; ?>"
-                           class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
-                           style="font-size: 24px;">
-
-                            <i class="zmdi zmdi-account"></i>
 
                         </a>
 
