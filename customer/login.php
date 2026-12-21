@@ -109,13 +109,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['user_email'] = $user['email'];
                     
                     // Return to the original destination
-                    if ($redirect === 'checkout') {
-                        header("Location: checkout.php");
-                    } elseif ($return_url !== '') {
-                        header("Location: ../" . ltrim($return_url, '/'));
-                    } else {
-                        header("Location: ../frontend/php/index.php");
-                    }
+                    // After successful login, always redirect to homepage
+                    header("Location: ../frontend/php/index.php");
 
                     exit();
 
