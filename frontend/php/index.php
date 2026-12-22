@@ -296,6 +296,12 @@ try {
                         <a href="wishlist.php" class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti" data-notify="<?php echo $wishlist_count; ?>">
                            <i class="zmdi zmdi-favorite-outline"></i>
                         </a>
+						<a href="../../customer/my-orders.php"
+						   class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11"
+						   title="My Orders"
+						   style="font-size: 24px;">
+						    <i class="zmdi zmdi-notifications"></i>
+						</a>
 						<div>
                           <a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php?return=' . urlencode('frontend/php/index.php'); ?>"
    class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
