@@ -3412,7 +3412,7 @@ input.num-product::-webkit-inner-spin-button {
 }
 
 .notification-content small {
-  color: #b10f0f;
+  color: #999999;
   font-size: 11px;
 }
 
@@ -3451,4 +3451,22 @@ input.num-product::-webkit-inner-spin-button {
 
 .notification-menu.active .notification-dropdown {
   display: block !important;
+}
+
+/* Red unread notification count badge */
+.notification-toggle.icon-header-noti::after {
+    content: attr(data-notify);
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    background-color: #e65540;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 17px;
+    text-align: center;
+    border-radius: 50%;
 }
