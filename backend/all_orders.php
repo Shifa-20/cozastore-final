@@ -93,11 +93,13 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                 if($status === 'Dispatched'){
                     $emailHeading = 'Your Order Has Been Dispatched';
                     $emailMessage = 'Great news! Your order has been successfully dispatched and is on its way.';
+                    $statusColor = '#28a745';
                     $statusLabel = 'DISPATCHED';
                     $extraMessage = 'Thank you for shopping with CozaStore. We hope you enjoy your purchase!';
                 } else {
                     $emailHeading = 'Your Order Has Been Cancelled';
                     $emailMessage = 'We regret to inform you that your order has been cancelled.';
+                    $statusColor = '#dc3545';
                     $statusLabel = 'CANCELLED';
                     $extraMessage = 'If you have any questions about this cancellation, please contact our support team.';
                 }
@@ -124,7 +126,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                             <div style="background:#f4f4f4;padding:20px;border-radius:6px;margin:25px 0;text-align:center;">
                                 <p style="color:#777777;margin:0 0 8px;">ORDER NUMBER</p>
                                 <h3 style="color:#222222;margin:0;">{$safeOrderNumber}</h3>
-                                <p style="color:#222222;font-weight:bold;margin:15px 0 0;">
+                                <p style="color:{$statusColor};font-weight:bold;margin:15px 0 0;">
                                     {$statusLabel}
                                 </p>
                             </div>
