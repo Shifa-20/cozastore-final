@@ -53,7 +53,43 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
         $cart_count += isset($item['quantity']) ? (int)$item['quantity'] : 1;
     }
 }
+// === NOTIFICATION COUNTER AND LIST ===
+$notification_count = 0;
+$notifications = [];
 
+if ($user_id !== null) {
+	try {
+		//Count unread notifications
+		$notification_count_stmt = $pdo->prepare("
+		    SELECT COUNT(*)
+			FROM notifications
+			WHERE user_id = :user_id
+			AND is_read = 0
+		");
+
+		$notification_count_stmt->execute([
+			'user_id' => $user_id
+		]);
+
+		$notification_count = (int) $notification_count_stmt->fetchColumn();
+
+		//Fetch the latest five notifications
+		$notification_list_stmt = $pdo->prepare("
+		    SELECT id, order_id, message, is_read, created_at
+			FROM notifications
+			WHERE user_id = :user_id
+			ORDER BY created_at DESC
+			LIMIT 5
+		");
+
+		$notification = $notification_list_stmt->fetchAll(PDO::FETCH_ASSOC);
+	} catch (PDOException $e) {
+		$notification_count = 0;
+		$notifications = [];
+
+		error_log("Notifications error: " . $e->getMessage());
+	}
+}
 
 // 1. Capture filters from the URL query string
 $current_cat = isset($_GET['category']) ? strtolower(trim($_GET['category'])) : '';
@@ -221,6 +257,7 @@ try {
     background-color: #717fe0;
     color: #fff;
 }
+
 </style>
 </head>
 
@@ -296,12 +333,46 @@ try {
                         <a href="wishlist.php" class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti" data-notify="<?php echo $wishlist_count; ?>">
                            <i class="zmdi zmdi-favorite-outline"></i>
                         </a>
-						<a href="../../customer/my-orders.php"
-						   class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11"
-						   title="My Orders"
-						   style="font-size: 24px;">
-						    <i class="zmdi zmdi-notifications"></i>
-						</a>
+						<!-- NOTIFICATION BELL -->
+						 <div class="notification-menu">
+							<button type="button"
+							        class="icon-header-item c;12 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti notification-toggle"
+									data-notify="<?php echo $notification_count; ?>"
+									title="Notifications"
+									style="border: none; background: transparent; font-size: 24px; cursor: pointer;">
+								  <i class="zmdi zmdi-notifications"></i>
+							</button>
+
+							<!-- NOTIFICATION DROPDOWN -->
+							 <div class="notification-dropdown">
+								<div class="notification-header">
+									<strong>Notifications</strong>
+									<span><?php echo $notification_count; ?> New</span>
+								</div>
+								<?php if (!empty($notifications)): ?>
+									<?php foreach ($notifications as $notification): ?>
+										<a href="../../cutomer/open_notification.php?id=<?php echo (int)$notification['id']; ?>"
+										   class="notification-item <?php echo ((int)$notification['is_read'] === 0) ? 'unread' : ''; ?>">
+										   <i class="zmdi zmdi-shopping-bag"></i>
+										   <div class="notification-content">
+											  <p><?php echo htmlspecialchars($notification['message']); ?></p>
+											  <small>
+												<?php echo date('d M Y, h:i A', strtotime($notification['created_at'])); ?>
+											  </small>
+										   </div>
+										</a>
+										<?php endforeach; ?>
+										<?php else: ?>
+											<div clas="notification-empty">
+												No notifications yet.
+											</div>
+										<?php endif; ?>
+										<a href="../../customer/my-orders.php" class="notification-footer">
+											View My Orders
+										</a>
+
+							 </div>
+						 </div>
 						<div>
                           <a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php?return=' . urlencode('frontend/php/index.php'); ?>"
    class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
@@ -939,5 +1010,31 @@ try {
 <!--===============================================================================================-->
 	<script src="../../assests/js/main.js"></script>
 
+// ===== NOTIFICATION DROPDOWN =====
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const notificationMenu = document.querySelector('.notification-menu');
+    const notificationToggle = document.querySelector('.notification-toggle');
+
+    if (notificationMenu && notificationToggle) {
+
+        // Open or close dropdown when bell is clicked
+        notificationToggle.addEventListener('click', function (event) {
+            event.stopPropagation();
+            notificationMenu.classList.toggle('active');
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function (event) {
+            if (!notificationMenu.contains(event.target)) {
+                notificationMenu.classList.remove('active');
+            }
+        });
+
+    }
+
+});
+</script>
 </body>
 </html>

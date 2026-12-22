@@ -30,7 +30,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
         try {
             // Get customer email and order number
             $stmt = $pdo->prepare("
-                SELECT o.order_number, u.email, u.first_name
+                SELECT o.user_id, o.order_number, u.email, u.first_name
                 FROM orders o
                 JOIN users u ON o.user_id = u.id
                 WHERE o.id = :id
@@ -67,9 +67,29 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
             $stmt->execute(['id' => $order_id]);
 
             if ($stmt->rowCount() === 0) {
-                throw new Exception("Order status could not be changed.");
+                throw new Exception ("Order status could not be changed.");
             }
 
+            //Create customer notifications
+            if ($status === 'Dispatched') {
+                $notification_message = "Great news! Your order #" . 
+                    $order['order_number'] . " has been dispatched.";
+            } else {
+                $notification_message = "Your order #" . 
+                    $order['order_number'] . " has been cancelled.";
+            }
+
+            //Save notifications in database
+            $notification_stmt = $pdo->prepare("
+                INSERT INTO notifications (user_id, order_id, message)
+                VALUES (:user_id, :order_id, :message)
+            ");
+            $notification_stmt->execute([
+                'user_id' => $order['user_id'],
+                'order_id' => $order_id,
+                'message' => $notification_message
+            ]);
+            
             $pdo->commit();
 
             // Send status email to customer
@@ -153,7 +173,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
                         <div style="background:#222222;padding:20px;text-align:center;">
                             <p style="color:#ffffff;margin:0;">Thank you for choosing CozaStore!</p>
                             <p style="color:#aaaaaa;font-size:12px;margin-bottom:0;">
-                                This is an automated order notification.
+                                This is an automated order notifications.
                             </p>
                         </div>
 
@@ -178,7 +198,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     error_log("Order status email error: " . $e->getMessage());
 }
 
-            $message_type = "success";
+            
 
         } catch (Exception $e) {
             if ($pdo->inTransaction()) {
