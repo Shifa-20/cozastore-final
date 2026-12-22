@@ -1,4 +1,6 @@
 <?php
+use PHPMailer\PHPMailer\Exception;
+use PHPMailer\PHPMailer\PHPMailer;
 // Force error reporting on so you can see exactly what is breaking
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
@@ -12,7 +14,12 @@ if (!isset($_SESSION['user_id'])) {
     exit(); 
 }
 
-require_once '../config/db.php'; 
+require_once '../config/db.php';
+require_once '../config/email_config.php';
+require_once '../PHPMailer/Exception.php';
+require_once '../PHPMailer/PHPMailer.php';
+require_once '../PHPMailer/SMTP.php';
+
 $user_id = $_SESSION['user_id'];
 
 // 2. Cart Validation
@@ -110,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
         } else {
             $address_id_to_use = $_POST['address_id'] ?? $target_address_id;
             if (!$address_id_to_use) {
-                throw new Exception("Please select or fill a valid shipping destination.");
+                throw new \Exception("Please select or fill a valid shipping destination.");
             }
         }
 
@@ -153,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
         $generated_order_number = $order_number;
         $order_success = true;
 
-    } catch (Exception $e) {
+    } catch (\Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
@@ -191,6 +198,153 @@ try {
     }
 } catch (PDOException $e) {
     // Fallback gracefully
+}
+$email_message = '';
+$email_message_type = '';
+if ($order_success && !empty($user_email)) {
+    try {
+        $email_items_stmt = $pdo->prepare("
+        SELECT p.name, oi.quantity, oi.price
+        FROM order_items oi
+        LEFT JOIN products p ON p.id = oi.product_id
+        WHERE oi.order_id = :order_id
+        ");
+
+        $email_items_stmt->execute(['order_id' => $order_id]);
+        $email_items = $email_items_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        //Prepare product rows for the email
+        $items_html = '';
+        $items_text = '';
+
+        foreach ($email_items as $item) {
+            $product_name = htmlspecialchars(
+                $item['name'] ?? 'Product',
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+            $quantity = (int) $item['quantity'];
+            $price = (float) $item['price'];
+            $line_total = $price * $quantity;
+
+            $items_html .= "
+                 <tr>
+                    <td style='padding:10px;border-bottom:1px solid #ddd;'>
+                      {$product_name}
+                    </td>
+                    <td style='padding:10px;border-bottom:1px solid #ddd;text-align:center;'>
+                      {$quantity}
+                    </td>
+                    <td style='padding:10px;border-bottom:1px solid #ddd;text-align:right;'>
+                      $" . number_format($price, 2) . "
+                    </td>
+                    <td style='padding:10px;border-bottom:1px solid #ddd;text-align:right;'>
+                      $" . number_format($line_total, 2) . "
+                    </td>
+                </tr>
+            ";
+
+            $items_text .= $item['name'] . 
+              " | Quantity: {$quantity} | Price: $" . 
+              number_format($line_total, 2) . "\n";
+        }
+
+        //Prepare order information
+        $safe_order_number = htmlspecialchars(
+            $generated_order_number,
+            ENT_QUOTES,
+            'UTF-8'
+        );
+
+        $total_formatted = number_format((float)$final_total, 2);
+
+        //Configure PHPMailer
+        $mail = new PHPMailer(true);
+        $mail->isSMTP();
+        $mail->Host = SMTP_HOST;
+        $mail->SMTPAuth = true;
+        $mail->Username = SMTP_USERNAME;
+        $mail->Password = SMTP_PASSWORD;
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = SMTP_PORT;
+
+        $mail->setFrom(ADMIN_EMAIL, ADMIN_NAME);
+        $mail->addAddress(
+            $user_email,
+            trim($user_first_name . ' ' . $user_last_name)
+        );
+
+        //Email content
+        $mail->isHTML(true);
+        $mail->Subject = 'Order Confirmation - ' . $generated_order_number;
+
+        $mail->Body = "
+           <div style='font-family:Arial,sans-serif;max-width:650px;margin:auto;color:#333;'>
+               <div style='background:#222;color:white;padding:20px;text-align:center;'>
+                   <h2 style='margin:0;'>CozaStore</h2>
+                   <p style='margin:8px 0 0;'>Order Confirmation</p>
+                </div>
+                
+                <div style='padding:25px;'>
+                    <h2>Thank you for your order!</h2>
+                    <p>Hello " .
+                    htmlspecialchars($user_first_name, ENT_QUOTES, 'UTF-8') . ",
+                    </p>
+                    <p>Your order has been placed successfully.</p>
+                    <p><strong>Order ID:</strong> {$safe_order_number}</p>
+                    <p><strong>Order Status:</strong> Pending</p>
+
+                    <h3>Order Details</h3>
+
+                    <table style='width:100%;border-collapse:collapse;'>
+                        <thead>
+                            <tr style='background:#f2f2f2;'>
+                               <th style='padding:10px;text-align:left;'>Product</th>
+                               <th style='padding:10px;'>Quantity</th>
+                               <th style='padding:10px;text-align:right;'>Price</th>
+                               <th style='padding:10px;text-align:right;'>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                             {$items_html} 
+                        </tbody>
+                    </table>
+                    <h3 style='text-align:right;margin-top:20px;'>
+                        Total Amount: $ {$total_formatted}
+                    </h3>
+                    <p>Thank you for shopping with CozaStore!</p>
+                </div>
+            </div>
+        ";
+        
+        $mail->AltBody = 
+            "Thank you for your order!\n" . 
+            "Order ID: {$generated_order_number}\n" . 
+            "Status: Pending\n\n" .
+            "Products:\n{$items_text}\n" . 
+            "Total Amount:  $ {$total_formatted}\n";
+
+        $mail->send();
+
+        $email_message = "Order confirmation email sent successfully. ";
+        $email_message_type = "success";
+
+    } catch (Exception $e) {
+        error_log("Order confirmation email error: " . $e->getMessage());
+
+        $email_message = "Your order was placed successfully, but the confirmation email could not be sent.";
+        $email_message_type = "warning";
+
+    } catch (PDOException $e) {
+        error_log("Order email database error: " . $e->getMessage());
+
+        $email_message = "Your order was placed successfully, but email details could not be prepared.";
+        $email_message_type = "warning";
+    }
+} elseif ($order_success) {
+    $email_message = "Your order was placed successfully, but no customer email address was found.";
+    $email_message_type = "warning";
 }
 ?>
 <!DOCTYPE html>
@@ -335,6 +489,11 @@ try {
             <i class="fa-solid fa-circle-check fa-4x text-success mb-3"></i>
             <h3 class="fw-bold text-success">Order Placed Successfully!</h3>
             <p class="text-muted mt-2">Your reference tracking ID is: <br><strong class="text-dark fs-5"><?php echo htmlspecialchars($generated_order_number); ?></strong></p>
+            <?php if (!empty($email_message)): ?>
+                <div class="alert alert-<?php echo htmlspecialchars($email_message_type); ?> mt-3">
+                    <?php echo htmlspecialchars($email_message); ?>
+                </div>
+            <?php endif; ?>
             <div class="mt-4 d-flex justify-content-center gap-3">
                 <a href="my-orders.php" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">View My Orders</a>
                 <a href="../frontend/php/index.php" class="btn btn-dark rounded-pill px-4 py-2 fw-bold">Back to Homepage</a>
