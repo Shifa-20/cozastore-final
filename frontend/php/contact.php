@@ -379,13 +379,16 @@ try {
 </div>
 
 <!-- Email -->
-<div class="bor8 m-b-20">
+<div class="bor8 m-b-20 how-pos4-parent">
     <input class="stext-111 cl2 plh3 size-116 p-l-62 p-r-30"
            type="email"
            name="email"
            placeholder="Your Email Address"
            maxlength="150"
            required>
+    <img class="how-pos4 pointer-none"
+         src="../../assests/images/icons/icon-email.png"
+         alt="ICON">
 </div>
 
 <!-- Subject -->
