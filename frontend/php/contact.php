@@ -386,9 +386,6 @@ try {
            placeholder="Your Email Address"
            maxlength="150"
            required>
-    <img class="how-pos4 pointer-none"
-         src="../../assests/images/icons/icon-email.png"
-         alt="ICON">
 </div>
 
 <!-- Subject -->
