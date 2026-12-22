@@ -293,7 +293,9 @@ if ($order_success && !empty($user_email)) {
                     </p>
                     <p>Your order has been placed successfully.</p>
                     <p><strong>Order ID:</strong> {$safe_order_number}</p>
-                    <p><strong>Order Status:</strong> Pending</p>
+                    <p><strong>Order Status:</strong>
+                       <span style='color: yellow; font-weight: bold;'>Pending</span>
+                    </p>
 
                     <h3>Order Details</h3>
 
