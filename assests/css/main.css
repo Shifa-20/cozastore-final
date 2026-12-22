@@ -3444,3 +3444,11 @@ input.num-product::-webkit-inner-spin-button {
     width: 300px;
   }
 }
+
+.notification-menu .notification-dropdown {
+  display: none !important;
+}
+
+.notification-menu.active .notification-dropdown {
+  display: block !important;
+}
