@@ -112,9 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'expires_at' => $expiresAt
                 ]);
 
-               // LIVE reset link for InfinityFree website
-                $resetLink = 'https://cozastore-new.free.je/customer/reset_password.php?token='
-                  . urlencode($token);
+              // LOCAL reset link for XAMPP
+              $resetLink = 'http://localhost/cozastore-master/cozastore-master/customer/reset_password.php?token='
+                   . urlencode($token);
                 // Send reset email
                 try {
 

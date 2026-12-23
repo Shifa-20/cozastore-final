@@ -173,84 +173,14 @@ if (!empty($register_params)) {
 
 <body class="animsition">
 
-<!-- Header -->
-<header>
-    <div class="container-menu-desktop">
+<!-- Common Header -->
+<?php
+$show_cart = true;
+$show_wishlist = true;
+$show_notifications = true;
 
-        <!-- Topbar -->
-        <div class="top-bar">
-            <div class="content-topbar flex-sb-m h-full container">
-
-                <div class="left-top-bar">
-                    Free shipping for standard order over $100
-                </div>
-
-                <div class="right-top-bar flex-w h-full">
-                    <a href="../frontend/php/contact.php" class="flex-c-m trans-04 p-lr-25">
-                        Help & FAQs
-                    </a>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- Main Navigation -->
-        <div class="wrap-menu-desktop">
-            <nav class="limiter-menu-desktop container">
-
-                <!-- Logo -->
-                <a href="../frontend/php/index.php" class="logo">
-                    <img src="../assests/images/icons/logo-01.png" alt="Logo">
-                </a>
-
-                <!-- Menu -->
-                <div class="menu-desktop">
-                    <ul class="main-menu">
-
-                        <li>
-                            <a href="../frontend/php/index.php">Home</a>
-                        </li>
-
-                        <li>
-                            <a href="../frontend/php/product.php">Shop</a>
-                        </li>
-
-                        <li>
-                            <a href="../frontend/php/blog.php">Blog</a>
-                        </li>
-
-                        <li>
-                            <a href="../frontend/php/about.php">About</a>
-                        </li>
-
-                        <li>
-                            <a href="../frontend/php/contact.php">Contact</a>
-                        </li>
-
-                    </ul>
-                </div>
-
-                <!-- Header Icons -->
-                <div class="wrap-icon-header flex-w flex-r-m">
-
-                    <div class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti js-show-cart"
-                         data-notify="<?php echo $cart_count; ?>">
-                        <i class="zmdi zmdi-shopping-cart"></i>
-                    </div>
-
-                    <a href="../frontend/php/wishlist.php"
-                       class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti"
-                       data-notify="<?php echo $wishlist_count; ?>">
-                        <i class="zmdi zmdi-favorite-outline"></i>
-                    </a>
-
-                </div>
-
-            </nav>
-        </div>
-
-    </div>
-</header>
+include_once __DIR__ . '/../includes/header.php';
+?>
 <!-- Cart -->
 <div class="wrap-header-cart js-panel-cart">
     <div class="s-full js-hide-cart"></div>

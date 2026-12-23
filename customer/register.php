@@ -270,41 +270,14 @@ if (!empty($login_params)) {
 
 <body class="animsition">
 
-<!-- Header -->
-<header>
-    <div class="container-menu-desktop">
-        <div class="top-bar">
-            <div class="content-topbar flex-sb-m h-full container">
-                <div class="left-top-bar">
-                    Free shipping for standard order over $100
-                </div>
-                <div class="right-top-bar flex-w h-full">
-                    <a href="../frontend/php/contact.php" class="flex-c-m trans-04 p-lr-25">
-                        Help & FAQs
-                    </a>
-                </div>
-            </div>
-        </div>
+<!-- Common Header -->
+<?php
+$show_cart = true;
+$show_wishlist = true;
+$show_notifications = true;
 
-        <div class="wrap-menu-desktop">
-            <nav class="limiter-menu-desktop container">
-                <a href="../frontend/php/index.php" class="logo">
-                    <img src="../assests/images/icons/logo-01.png" alt="Logo">
-                </a>
-
-                <div class="menu-desktop">
-                    <ul class="main-menu">
-                        <li><a href="../frontend/php/index.php">Home</a></li>
-                        <li><a href="../frontend/php/product.php">Shop</a></li>
-                        <li><a href="../frontend/php/blog.php">Blog</a></li>
-                        <li><a href="../frontend/php/about.php">About</a></li>
-                        <li><a href="../frontend/php/contact.php">Contact</a></li>
-                    </ul>
-                </div>
-            </nav>
-        </div>
-    </div>
-</header>
+include_once __DIR__ . '/../includes/header.php';
+?>
 
 <!-- Registration Form -->
 <div class="bg0 p-t-75 p-b-85">

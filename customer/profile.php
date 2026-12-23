@@ -43,9 +43,15 @@ try {
         .profile-card { background: #fff; border-radius: 10px; border: none; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
     </style>
 </head>
-<body class="py-5">
+<body>
+<?php
+$show_cart = true;
+$show_wishlist = true;
+$show_notifications = true;
 
-<div class="container">
+include_once __DIR__ . '/../includes/header.php';
+?>
+<div class="container py-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold">My Account Profile</h3>
         <a href="../frontend/php/index.php" class="btn btn-outline-dark"><i class="fa-solid fa-home me-2"></i>Back to Store</a>

@@ -157,118 +157,14 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 <body>
     <div class="animsition">
 
-    <!-- Header -->
-	<header class="header-v4">
-		<div class="container-menu-desktop">
-			<!-- Topbar -->
-			<div class="top-bar">
-				<div class="content-topbar flex-sb-m h-full container">
-					<div class="left-top-bar">
-						Free shipping for standard order over $100
-					</div>
+   <!-- Common Header -->
+<?php
+$show_cart = true;
+$show_wishlist = true;
+$show_notifications = true;
 
-					<div class="right-top-bar flex-w h-full">
-						<a href="contact.php" class="flex-c-m trans-04 p-lr-25">Help & FAQs</a>
-						<a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php'; ?>"
-                           class="flex-c-m trans-04 p-lr-25">
-                           My Account
-                        </a>
-					</div>
-				</div>
-			</div>
-
-			<div class="wrap-menu-desktop how-shadow1">
-				<nav class="limiter-menu-desktop container">
-					<!-- Logo desktop -->		
-					<a href="index.php" class="logo">
-						<img src="../../assests/images/icons/logo-01.png" alt="IMG-LOGO">
-					</a>
-
-					<!-- Menu desktop -->
-					<div class="menu-desktop">
-						<ul class="main-menu">
-							<li>
-								<a href="index.php">Home</a>
-								<ul class="sub-menu">
-									<li><a href="index.php">Homepage</a></li>
-								</ul>
-							</li>
-							<li><a href="product.php">Shop</a></li>
-							<li><a href="blog.php">Blog</a></li>
-							<li><a href="about.php">About</a></li>
-							<li><a href="contact.php">Contact</a></li>
-						</ul>
-					</div>
-
-                    <!-- Icon header -->
-                    <div class="wrap-icon-header flex-w flex-r-m">
-                        <a href="shoping-cart.php" class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti" data-notify="<?php echo $cart_count; ?>">
-                           <i class="zmdi zmdi-shopping-cart"></i>
-                        </a>
-
-                        <a href="wishlist.php" class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti" data-notify="<?php echo $wishlist_count; ?>">
-                           <i class="zmdi zmdi-favorite-outline"></i>
-                        </a>
-                        <div>
-                            <a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php'; ?>"
-                             class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
-                             style="font-size: 24px;">
-                               <i class="zmdi zmdi-account"></i>
-                           </a>
-                        </div>
-                    </div>
-                </nav>
-            </div>
-        </div>
-
-        <!-- Header Mobile -->
-		<div class="wrap-header-mobile">
-			<div class="logo-mobile">
-				<a href="index.php"><img src="../../assests/images/icons/logo-01.png" alt="IMG-LOGO"></a>
-			</div>
-
-			<div class="wrap-icon-header flex-w flex-r-m m-r-15">
-				<a href="shoping-cart.php" class="icon-header-item cl2 hov-cl1 trans-04 p-r-11 p-l-10 icon-header-noti" data-notify="<?php echo $cart_count; ?>">
-					<i class="zmdi zmdi-shopping-cart"></i>
-				</a>
-
-				<a href="wishlist.php" class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-r-11 p-l-10 icon-header-noti" data-notify="<?php echo $wishlist_count; ?>">
-					<i class="zmdi zmdi-favorite-outline"></i>
-				</a>
-				<a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php'; ?>" class="icon-header-item cl2 hov-cl1 trans-04 p-r-11 p-l-22">
-                    <i class="zmdi zmdi-account"></i>
-                </a>
-			</div>
-
-			<div class="btn-show-menu-mobile hamburger hamburger--squeeze">
-				<span class="hamburger-box">
-					<span class="hamburger-inner"></span>
-				</span>
-			</div>
-		</div>
-
-		<!-- Menu Mobile -->
-		<div class="menu-mobile">
-			<ul class="topbar-mobile">
-				<li><div class="left-top-bar">Free shipping for standard order over $100</div></li>
-				<li>
-					<div class="right-top-bar flex-w h-full">
-						<a href="contact.php" class="flex-c-m p-lr-10 trans-04">Help & FAQs</a>
-						<a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php'; ?>" class="flex-c-m p-lr-10 trans-04">My Account</a>
-						
-					</div>
-				</li>
-			</ul>
-
-			<ul class="main-menu-m">
-				<li><a href="index.php">Home</a></li>
-				<li><a href="product.php">Shop</a></li>
-				<li><a href="blog.php">Blog</a></li>
-				<li><a href="about.php">About</a></li>
-				<li><a href="contact.php">Contact</a></li>
-			</ul>
-		</div>
-    </header>
+include_once __DIR__ . '/../../includes/header.php';
+?>
 
 <div class="container">
     <div class="wishlist-header">

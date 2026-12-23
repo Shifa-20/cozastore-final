@@ -24,7 +24,7 @@ try {
                
     $stmt = $pdo->prepare($query); 
     $stmt->execute(['user_id' => $user_id]); 
-    $orders = $stmt->fetchAll(PDO::FETCH_ASSOC); 
+    $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
  
 } catch (PDOException $e) { 
     $error_message = "Could not retrieve your order history: " . $e->getMessage(); 
@@ -60,111 +60,24 @@ try {
         .status-pending { background-color: #fff3cd; color: #856404; } 
         .status-completed { background-color: #d1e7dd; color: #0f5132; } 
         .status-cancelled { background-color: #f8d7da; color: #842029; } 
+        .status-dispatched { background-color: #cfe2ff; color: #084298; }
         .item-row { border-bottom: 1px dashed #e9ecef; } 
         .item-row:last-child { border-bottom: none; } 
+        .header-v4 {
+    top: 0 !important;
+}
     </style> 
 </head> 
 <body> 
     <div class="animsition"> 
  
-    <header class="header-v4"> 
-        <div class="container-menu-desktop"> 
-            <div class="top-bar"> 
-                <div class="content-topbar flex-sb-m h-full container"> 
-                    <div class="left-top-bar"> 
-                        Free shipping for standard order over $100 
-                    </div> 
-                    <div class="right-top-bar flex-w h-full"> 
-                        <a href="../frontend/php/contact.php" class="flex-c-m trans-04 p-lr-25">Help & FAQs</a> 
-                       <a href="<?php echo ($user_id !== null) ? '../frontend/php/profile.php' : 'customer/login.php'; ?>"
-                           class="flex-c-m trans-04 p-lr-25">
-                           My Account
-                        </a> 
-                    </div> 
-                </div> 
-            </div> 
- 
-            <div class="wrap-menu-desktop how-shadow1"> 
-                <nav class="limiter-menu-desktop container"> 
-                    <a href="../frontend/php/index.php" class="logo"> 
-                        <img src="../assests/images/icons/logo-01.png" alt="IMG-LOGO"> 
-                    </a> 
- 
-                    <div class="menu-desktop"> 
-                        <ul class="main-menu"> 
-                            <li><a href="../frontend/php/index.php">Home</a></li> 
-                            <li><a href="../frontend/php/product.php">Shop</a></li> 
-                            <li><a href="../frontend/php/blog.php">Blog</a></li> 
-                            <li><a href="../frontend/php/about.php">About</a></li> 
-                            <li><a href="../frontend/php/contact.php">Contact</a></li> 
-                        </ul> 
-                    </div> 
- 
-                    <?php
-                    if (session_status() === PHP_SESSION_NONE) {
-                        session_start();
-                    }
-                    $cart_count_nav = 0;
-                    if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
-                        foreach ($_SESSION['cart'] as $item) {
-                            $cart_count_nav += isset($item['quantity']) ? (int)$item['quantity']: 1;
-                        }
-                    }
-                    $wishlist_count_nav = 0;
-                    if (isset($_SESSION['user_id'])) {
-                        $user_id_nav = $_SESSION['user_id'];
-                        try {
-                            $count_stmt_nav = $pdo->prepare("SELECT COUNT(*) FROM wishlist WHERE user_id = :user_id");
-                            $count_stmt_nav->execute(['user_id' => $user_id_nav]); 
-                            $wishlist_count_nav = (int)$count_stmt_nav->fetchColumn();
-                        } catch (PDOException $e) {
-                            $wishlist_count_nav = 0;
-                        }
-                    }
-                    ?>
-                    <div class="wrap-icon-header flex-w flex-r-m">
-                        <a href="../frontend/php/shoping-cart.php" class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti js-show-cart" data-notify="<?php echo $cart_count_nav; ?>">
-                            <i class="zmdi zmdi-shopping-cart"></i>
-                        </a>
-                        <a href="../frontend/php/wishlist.php" class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti" data-notify="<?php echo $wishlist_count_nav; ?>">
-                            <i class="zmdi zmdi-favorite-outline"></i>
-                        </a>
-                        <!-- My Orders Notification Icon -->
-                        <a href="/customer/my-orders.php"
-                           class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11"
-                           title="My Orders"
-                           style="font-size: 24px;">
-                        <i class="zmdi zmdi-notifications"></i>
-                        </a>
-                        <div>
-                            <a href="<?php echo ($user_id !== null) ? '../frontend/php/profile.php' : 'customer/login.php'; ?>"
-                             class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
-                             style="font-size: 24px;">
-                               <i class="zmdi zmdi-account"></i>
-                           </a>
-                        </div>
-                    </div>
-                </nav>
-            </div>
-        </div>
-        <div class="wrap-header-mobile">
-            <div class="logo-mobile">
-                <a href="../frontend/php/index.php"><img src="../assests/images/icons/logo-01.png" alt="IMG-LOGO"></a>
-            </div>
-            <div class="btn-show-menu-mobile hamburger hamburger--squeeze">
-                <span class="hamburger-box"><span class="hamburger-inner"></span></span>
-            </div>
-        </div>
-        <div class="menu-mobile">
-            <ul class="main-menu-m">
-                <li><a href="../frontend/php/index.php">Home</a></li>
-                <li><a href="../frontend/php/product.php">Shop</a></li>
-                <li><a href="../frontend/php/blog.php">Blog</a></li>
-                <li><a href="../frontend/php/about.php">About</a></li>
-                <li><a href="../frontend/php/contact.php">Contact</a></li>
-            </ul>
-        </div>
-    </header>
+    <?php
+$show_cart = true;
+$show_wishlist = true;
+$show_notifications = true;
+
+include_once __DIR__ . '/../includes/header.php';
+?>
  
 <div class="container order-container"> 
      
@@ -207,9 +120,15 @@ try {
                     </div> 
                     <div> 
                         <?php  
-                        $statusClass = 'status-pending'; 
-                        if (strtolower($order['status']) === 'completed') $statusClass = 'status-completed'; 
-                        if (strtolower($order['status']) === 'cancelled') $statusClass = 'status-cancelled'; 
+                        $statusClass = 'status-pending';
+
+if (strtolower($order['status']) === 'completed') {
+    $statusClass = 'status-completed';
+} elseif (strtolower($order['status']) === 'cancelled') {
+    $statusClass = 'status-cancelled';
+} elseif (strtolower($order['status']) === 'dispatched') {
+    $statusClass = 'status-dispatched';
+}
                         ?> 
                         <span class="status-badge <?php echo $statusClass; ?>"> 
                             <?php echo htmlspecialchars($order['status']); ?> 
@@ -245,7 +164,7 @@ try {
                 <img src="<?php echo htmlspecialchars($img_src); ?>" 
                      style="width: 45px; height: 45px; object-fit: cover; border-radius: 6px;" 
                      class="border me-3" 
-                     onerror="this.src='../uploads/products/placeholder.jpg';">
+                     onerror="this.onerror=null; this.style.display='none';">
                 <div style="flex: 1; min-width: 0;">
                     <h6 class="mb-0 text-dark fw-bold text-truncate small">
                         <?php echo htmlspecialchars($item['product_name'] ?? 'Product ID: #' . $item['product_id']); ?>
@@ -287,7 +206,7 @@ try {
     </div> 
  
     <script src="../assests/vendor/jquery/jquery-3.2.1.min.js"></script> 
-    <script src="../assests/vendor/animsition/js/animsition.min.js"></script> 
+    <script src="../assests/vendor/animsition/js/animsition.min.js"></script>
     <script src="../assests/vendor/bootstrap/js/popper.js"></script> 
     <script src="../assests/vendor/bootstrap/js/bootstrap.min.js"></script> 
     <script src="../assests/vendor/select2/select2.min.js"></script> 
@@ -307,26 +226,5 @@ try {
         }); 
     </script> 
     <script src="../assests/js/main.js"></script> 
- 
-    <script> 
-        function swapProductView(targetSrc) { 
-            document.getElementById('masterProductWindow').src = targetSrc; 
-        } 
- 
-        document.querySelector('.btn-num-product-down').addEventListener('click', function() { 
-            let input = this.closest('div').querySelector('.num-product'); 
-            let currentValue = parseInt(input.value) || 1; 
-            if(currentValue > 1) { 
-                input.value = currentValue - 1; 
-            } 
-        }); 
-         
-        document.querySelector('.btn-num-product-up').addEventListener('click', function() { 
-            let input = this.closest('div').querySelector('.num-product'); 
-            let currentValue = parseInt(input.value) || 1; 
-            input.value = currentValue + 1; 
-        }); 
-    </script> 
- 
 </body> 
 </html>

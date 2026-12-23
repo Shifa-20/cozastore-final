@@ -1,5 +1,9 @@
 <?php
 
+// Prevent browser from showing an outdated notification count
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Pragma: no-cache");
+header("Expires: 0");
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -34,7 +38,7 @@ $wishlist_count = 0;
 if ($user_id !== null){
     try {
         $count_stmt = $pdo->prepare("
-            SELECT COUNT(*) 
+            SELECT COUNT(*)
             FROM wishlist w
             JOIN products p ON w.product_id = p.id
         WHERE w.user_id = :user_id AND p.status = 1
@@ -58,37 +62,42 @@ $notification_count = 0;
 $notifications = [];
 
 if ($user_id !== null) {
-	try {
-		//Count unread notifications
-		$notification_count_stmt = $pdo->prepare("
-		    SELECT COUNT(*)
-			FROM notifications
-			WHERE user_id = :user_id
-			AND is_read = 0
-		");
+    try {
+        // Count unread notifications
+        $notification_count_stmt = $pdo->prepare("
+            SELECT COUNT(*)
+            FROM notifications
+            WHERE user_id = :user_id
+            AND is_read = 0
+        ");
 
-		$notification_count_stmt->execute([
-			'user_id' => $user_id
-		]);
+        $notification_count_stmt->execute([
+            'user_id' => $user_id
+        ]);
 
-		$notification_count = (int) $notification_count_stmt->fetchColumn();
+        $notification_count = (int) $notification_count_stmt->fetchColumn();
 
-		//Fetch the latest five notifications
-		$notification_list_stmt = $pdo->prepare("
-		    SELECT id, order_id, message, is_read, created_at
-			FROM notifications
-			WHERE user_id = :user_id
-			ORDER BY created_at DESC
-			LIMIT 5
-		");
+        // Fetch the latest five notifications
+        $notification_list_stmt = $pdo->prepare("
+            SELECT id, order_id, message, is_read, created_at
+            FROM notifications
+            WHERE user_id = :user_id
+            ORDER BY created_at DESC
+            LIMIT 5
+        ");
 
-		$notification = $notification_list_stmt->fetchAll(PDO::FETCH_ASSOC);
-	} catch (PDOException $e) {
-		$notification_count = 0;
-		$notifications = [];
+        $notification_list_stmt->execute([
+            'user_id' => $user_id
+        ]);
 
-		error_log("Notifications error: " . $e->getMessage());
-	}
+        $notifications = $notification_list_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    } catch (PDOException $e) {
+        $notification_count = 0;
+        $notifications = [];
+
+        error_log("Notifications error: " . $e->getMessage());
+    }
 }
 
 // 1. Capture filters from the URL query string
@@ -100,17 +109,17 @@ $search      = isset($_GET['search']) ? trim($_GET['search']) : '';
 
 try {
     // 2. Build the exact database query structure
-    $sql = "SELECT p.*, 0 as is_in_wishlist 
+    $sql = "SELECT p.*, 0 as is_in_wishlist
             FROM products p
             WHERE p.status = 1";
-            
+
     $params = [];
 
     // Search filter
     if (!empty($search)){
         $search_words = explode(' ', $search);
         $search_conditions = [];
-        
+
         foreach ($search_words as $index => $word){
             $word = trim($word);
             if(!empty($word)){
@@ -158,11 +167,11 @@ try {
             $sql .= " ORDER BY p.id DESC";
             break;
         case 'price-low-to-high':
-        case 'price_low_high': 
+        case 'price_low_high':
             $sql .= " ORDER BY p.price ASC";
             break;
         case 'price-high-to-low':
-        case 'price_high_low': 
+        case 'price_high_low':
             $sql .= " ORDER BY p.price DESC";
             break;
         default:
@@ -185,7 +194,7 @@ try {
 	<title>Home</title>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-<!--===============================================================================================-->	
+<!--===============================================================================================-->
 	<link rel="icon" type="image/png" href="../../assests/images/icons/favicon.png"/>
 <!--===============================================================================================-->
 	<link rel="stylesheet" type="text/css" href="../../assests/vendor/bootstrap/css/bootstrap.min.css">
@@ -197,13 +206,13 @@ try {
 	<link rel="stylesheet" type="text/css" href="../../assests/fonts/linearicons-v1.0.0/icon-font.min.css">
 <!--===============================================================================================-->
 	<link rel="stylesheet" type="text/css" href="../../assests/vendor/animate/animate.css">
-<!--===============================================================================================-->	
+<!--===============================================================================================-->
 	<link rel="stylesheet" type="text/css" href="../../assests/vendor/css-hamburgers/hamburgers.min.css">
 <!--===============================================================================================-->
 	<link rel="stylesheet" type="text/css" href="../../assests/vendor/animsition/css/animsition.min.css">
 <!--===============================================================================================-->
 	<link rel="stylesheet" type="text/css" href="../../assests/vendor/select2/select2.min.css">
-<!--===============================================================================================-->	
+<!--===============================================================================================-->
 	<link rel="stylesheet" type="text/css" href="../../assests/vendor/daterangepicker/daterangepicker.css">
 <!--===============================================================================================-->
 	<link rel="stylesheet" type="text/css" href="../../assests/vendor/slick/slick.css">
@@ -262,145 +271,14 @@ try {
 </head>
 
 <body class="animsition">
-	
-	<!-- Header -->
-	<header>
-		<!-- Header desktop -->
-		<div class="container-menu-desktop">
-			<!-- Topbar -->
-			<div class="top-bar">
-				<div class="content-topbar flex-sb-m h-full container">
-					<div class="left-top-bar">
-						Free shipping for standard order over $100
-					</div>
 
-					<div class="right-top-bar flex-w h-full">
-						<a href="contact.php" class="flex-c-m trans-04 p-lr-25">
-							Help & FAQs
-						</a>
+	<?php
+$show_cart = true;
+$show_wishlist = true;
+$show_notifications = true;
 
-						<a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php?return=' . urlencode('frontend/php/index.php'); ?>"
-   class="flex-c-m trans-04 p-lr-25">
-   My Account
-</a>
-
-					</div>
-				</div>
-			</div>
-
-			<div class="wrap-menu-desktop">
-				<nav class="limiter-menu-desktop container">
-					
-					<!-- Logo desktop -->		
-					<a href="index.php" class="logo">
-						<img src="../../assests/images/icons/logo-01.png" alt="IMG-LOGO">
-					</a>
-
-					<!-- Menu desktop -->
-					<div class="menu-desktop">
-						<ul class="main-menu">
-							<li class="active-menu">
-								<a href="index.php">Home</a>
-								<ul class="sub-menu">
-									<li><a href="index.php">Homepage 1</a></li>
-								</ul>
-							</li>
-
-							<li>
-								<a href="product.php">Shop</a>
-							</li>
-
-							<li>
-								<a href="blog.php">Blog</a>
-							</li>
-
-							<li>
-								<a href="about.php">About</a>
-							</li>
-
-							<li>
-								<a href="contact.php">Contact</a>
-							</li>
-						</ul>
-					</div>	
-
-					<!-- Icon header -->
-                    <div class="wrap-icon-header flex-w flex-r-m">
-                        <div class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti js-show-cart" data-notify="<?php echo $cart_count; ?>">
-                           <i class="zmdi zmdi-shopping-cart"></i>
-                        </div>
-
-                        <a href="wishlist.php" class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti" data-notify="<?php echo $wishlist_count; ?>">
-                           <i class="zmdi zmdi-favorite-outline"></i>
-                        </a>
-						<!-- NOTIFICATION BELL -->
-						 <div class="notification-menu">
-							<button type="button"
-							        class="icon-header-item c;12 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti notification-toggle"
-									data-notify="<?php echo $notification_count; ?>"
-									title="Notifications"
-									style="border: none; background: transparent; font-size: 24px; cursor: pointer;">
-								  <i class="zmdi zmdi-notifications"></i>
-							</button>
-
-							<!-- NOTIFICATION DROPDOWN -->
-							 <div class="notification-dropdown">
-								<div class="notification-header">
-									<strong>Notifications</strong>
-									<span><?php echo $notification_count; ?> New</span>
-								</div>
-								<?php if (!empty($notifications)): ?>
-									<?php foreach ($notifications as $notification): ?>
-										<a href="../../cutomer/open_notification.php?id=<?php echo (int)$notification['id']; ?>"
-										   class="notification-item <?php echo ((int)$notification['is_read'] === 0) ? 'unread' : ''; ?>">
-										   <i class="zmdi zmdi-shopping-bag"></i>
-										   <div class="notification-content">
-											  <p><?php echo htmlspecialchars($notification['message']); ?></p>
-											  <small>
-												<?php echo date('d M Y, h:i A', strtotime($notification['created_at'])); ?>
-											  </small>
-										   </div>
-										</a>
-										<?php endforeach; ?>
-										<?php else: ?>
-											<div clas="notification-empty">
-												No notifications yet.
-											</div>
-										<?php endif; ?>
-										<a href="../../customer/my-orders.php" class="notification-footer">
-											View My Orders
-										</a>
-
-							 </div>
-						 </div>
-						<div>
-                          <a href="<?php echo ($user_id !== null) ? 'profile.php' : '../../customer/login.php?return=' . urlencode('frontend/php/index.php'); ?>"
-   class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
-   style="font-size: 24px;">
-   <i class="zmdi zmdi-account"></i>
-</a>
-                        </div>
-                    </div>
-				</nav>
-			</div>	
-		</div>
-
-		<!-- Modal Search -->
-		<div class="modal-search-header flex-c-m trans-04 js-hide-modal-search">
-			<div class="container-search-header">
-				<button class="flex-c-m btn-hide-modal-search trans-04 js-hide-modal-search">
-					<img src="../../assests/images/icons/icon-close2.png" alt="CLOSE">
-				</button>
-
-				<form class="wrap-search-header flex-w p-l-15" action="index.php" method="GET">
-					<button class="flex-c-m trans-04">
-						<i class="zmdi zmdi-search"></i>
-					</button>
-					<input class="plh3" type="text" name="search" placeholder="Search...">
-				</form>
-			</div>
-		</div>
-	</header>
+include_once __DIR__ . '/../../includes/header.php';
+?>
 
 	<!-- Cart -->
 	<div class="wrap-header-cart js-panel-cart">
@@ -416,10 +294,10 @@ try {
             </div>
             <div class="header-cart-content flex-w js-pscroll">
                 <ul class="header-cart-wrapitem w-full">
-                   <?php 
+                   <?php
                    $total_price = 0;
 
-                   if (isset($_SESSION['cart']) && !empty($_SESSION['cart'])): 
+                   if (isset($_SESSION['cart']) && !empty($_SESSION['cart'])):
                      foreach ($_SESSION['cart'] as $cart_item):
                         try {
                             $stmt = $pdo->prepare("SELECT name, price, image FROM products WHERE id = :id");
@@ -452,10 +330,10 @@ try {
                                 </small>
                             </div>
                         </li>
-                   <?php 
+                   <?php
                         endif;
-                     endforeach; 
-                   else: 
+                     endforeach;
+                   else:
                    ?>
                         <li class="text-center p-t-20 p-b-20 text-muted">Your cart is currently empty.</li>
                    <?php endif; ?>
@@ -479,7 +357,7 @@ try {
 			</div>
 		</div>
 	</div>
-    
+
 	<!-- Slider -->
 	<section class="section-slide">
 		<div class="wrap-slick1">
@@ -492,13 +370,13 @@ try {
 									Women Collection 2018
 								</span>
 							</div>
-								
+
 							<div class="layer-slick1 animated visible-false" data-appear="fadeInUp" data-delay="800">
 								<h2 class="ltext-201 cl2 p-t-19 p-b-43 respon1">
 									NEW SEASON
 								</h2>
 							</div>
-								
+
 							<div class="layer-slick1 animated visible-false" data-appear="zoomIn" data-delay="1600">
 								<a href="product.php?category=women" class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04">
 									Shop Now
@@ -516,13 +394,13 @@ try {
 									Men New-Season
 								</span>
 							</div>
-								
+
 							<div class="layer-slick1 animated visible-false" data-appear="lightSpeedIn" data-delay="800">
 								<h2 class="ltext-201 cl2 p-t-19 p-b-43 respon1">
 									Jackets & Coats
 								</h2>
 							</div>
-								
+
 							<div class="layer-slick1 animated visible-false" data-appear="slideInUp" data-delay="1600">
 								<a href="product.php?category=men" class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04">
 									Shop Now
@@ -540,13 +418,13 @@ try {
 									Men Collection 2018
 								</span>
 							</div>
-								
+
 							<div class="layer-slick1 animated visible-false" data-appear="rotateInUpRight" data-delay="800">
 								<h2 class="ltext-201 cl2 p-t-19 p-b-43 respon1">
 									New arrivals Test
 								</h2>
 							</div>
-								
+
 							<div class="layer-slick1 animated visible-false" data-appear="rotateIn" data-delay="1600">
 								<a href="product.php?category=men" class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04">
 									Shop Now
@@ -635,7 +513,7 @@ try {
 
                     <a href="index.php?category=men" class="stext-106 cl6 hov10 bor3 trans-04 m-r-32 m-tb-5 <?php echo ($current_cat === 'men') ? 'how-active1' : ''; ?>">
                        Men
-                    </a>         
+                    </a>
                 </div>
 
 				<div class="flex-w flex-c-m m-tb-10">
@@ -807,23 +685,23 @@ try {
 					</div>
 				</div>
 			</div>
-            
+
 			<div class="row isotope-grid">
                 <?php if (!empty($db_products)): ?>
                     <?php foreach ($db_products as $item): ?>
-                        <?php 
+                        <?php
                         $clean_category = strtolower(trim($item['category']));
                         $clean_category = str_replace(' ', '-', $clean_category);
                         ?>
-                        
+
                         <div class="col-sm-6 col-md-4 col-lg-3 p-b-15 isotope-item <?php echo htmlspecialchars($clean_category); ?>">
                             <div class="block2">
                                 <div class="block2-pic hov-img0">
-                                    <?php 
+                                    <?php
                                     $product_images = !empty($item['all_images']) ? explode(',', $item['all_images']) : [(!empty($item['image']) ? $item['image'] : 'placeholder.jpg')];
                                     $carousel_id = "carouselProduct_" . intval($item['id']);
                                     ?>
-                                    
+
                                     <div id="<?php echo $carousel_id; ?>" class="carousel slide" data-ride="carousel" data-interval="false" style="min-height: 250px; background: #f7f7f7;">
                                         <div class="carousel-inner">
                                             <?php foreach ($product_images as $index => $img): ?>
@@ -903,7 +781,7 @@ try {
 		</span>
 	</div>
 
-<!--===============================================================================================-->	
+<!--===============================================================================================-->
 	<script src="../../assests/vendor/jquery/jquery-3.2.1.min.js"></script>
 <!--===============================================================================================-->
 	<script src="../../assests/vendor/animsition/js/animsition.min.js"></script>
@@ -951,8 +829,8 @@ try {
 	<script src="../../assests/vendor/sweetalert/sweetalert.min.js"></script>
 	<script>
 		$('.js-addwish-b2').on('click', function(e){
-            e.preventDefault(); 
-            
+            e.preventDefault();
+
             var button = $(this);
             var targetUrl = button.attr('href');
             var nameProduct = button.parent().parent().find('.js-name-b2').html();
@@ -1009,31 +887,11 @@ try {
 	</script>
 <!--===============================================================================================-->
 	<script src="../../assests/js/main.js"></script>
-
-// ===== NOTIFICATION DROPDOWN =====
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const notificationMenu = document.querySelector('.notification-menu');
-    const notificationToggle = document.querySelector('.notification-toggle');
-
-    if (notificationMenu && notificationToggle) {
-
-        // Open or close dropdown when bell is clicked
-        notificationToggle.addEventListener('click', function (event) {
-            event.stopPropagation();
-            notificationMenu.classList.toggle('active');
-        });
-
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function (event) {
-            if (!notificationMenu.contains(event.target)) {
-                notificationMenu.classList.remove('active');
-            }
-        });
-
+    <script>
+window.addEventListener('pageshow', function(event) {
+    if (event.persisted) {
+        window.location.reload();
     }
-
 });
 </script>
 </body>

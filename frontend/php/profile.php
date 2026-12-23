@@ -425,83 +425,14 @@ $show_address_form =
 
 <body class="animsition">
 
-<header class="header-v4">
-    <div class="container-menu-desktop">
-        <div class="top-bar">
-            <div class="content-topbar flex-sb-m h-full container">
-                <div class="left-top-bar">
-                    Free shipping for standard order over $100
-                </div>
-                <div class="right-top-bar flex-w h-full">
-                    <a href="contact.php" class="flex-c-m trans-04 p-lr-25">Help & FAQs</a>
-                    <a href="profile.php" class="flex-c-m trans-04 p-lr-25">My Account</a>
-                </div>
-            </div>
-        </div>
+<!-- Common Header -->
+<?php
+$show_cart = true;
+$show_wishlist = true;
+$show_notifications = true;
 
-        <div class="wrap-menu-desktop how-shadow1">
-            <nav class="limiter-menu-desktop container">
-                <a href="index.php" class="logo">
-                    <img src="../../assests/images/icons/logo-01.png" alt="IMG-LOGO">
-                </a>
-
-                <div class="menu-desktop">
-                    <ul class="main-menu">
-                        <li><a href="index.php">Home</a></li>
-                        <li><a href="product.php">Shop</a></li>
-                        <li><a href="blog.php">Blog</a></li>
-                        <li><a href="about.php">About</a></li>
-                        <li><a href="contact.php">Contact</a></li>
-                    </ul>
-                </div>
-
-                <div class="wrap-icon-header flex-w flex-r-m">
-                    <a href="shoping-cart.php"
-                       class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti js-show-cart"
-                       data-notify="<?php echo $cart_count; ?>">
-                        <i class="zmdi zmdi-shopping-cart"></i>
-                    </a>
-
-                    <a href="wishlist.php"
-                       class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti"
-                       data-notify="<?php echo $wishlist_count; ?>">
-                        <i class="zmdi zmdi-favorite-outline"></i>
-                    </a>
-
-                    <a href="profile.php"
-                       class="icon-header-item cl2 hov-cl1 trans-04 p-l-5 p-r-11"
-                       style="font-size: 24px;">
-                        <i class="zmdi zmdi-account"></i>
-                    </a>
-                </div>
-            </nav>
-        </div>
-    </div>
-
-    <div class="wrap-header-mobile">
-        <div class="logo-mobile">
-            <a href="index.php">
-                <img src="../../assests/images/icons/logo-01.png" alt="IMG-LOGO">
-            </a>
-        </div>
-
-        <div class="btn-show-menu-mobile hamburger hamburger--squeeze">
-            <span class="hamburger-box">
-                <span class="hamburger-inner"></span>
-            </span>
-        </div>
-    </div>
-
-    <div class="menu-mobile">
-        <ul class="main-menu-m">
-            <li><a href="index.php">Home</a></li>
-            <li><a href="product.php">Shop</a></li>
-            <li><a href="blog.php">Blog</a></li>
-            <li><a href="about.php">About</a></li>
-            <li><a href="contact.php">Contact</a></li>
-        </ul>
-    </div>
-</header>
+include_once __DIR__ . '/../../includes/header.php';
+?>
 
 <div class="py-5 main-dashboard-container min-vh-100">
     <div class="container-fluid px-4">

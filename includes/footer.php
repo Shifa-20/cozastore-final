@@ -209,3 +209,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+<script src="<?php echo $base_path; ?>assests/js/notification.js"></script>

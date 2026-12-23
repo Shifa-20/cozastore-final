@@ -332,13 +332,14 @@ if ($order_success && !empty($user_email)) {
         $email_message = "Order confirmation email sent successfully. ";
         $email_message_type = "success";
 
-    } catch (Exception $e) {
-        error_log("Order confirmation email error: " . $e->getMessage());
+    } catch (\PHPMailer\PHPMailer\Exception $e) {
+    error_log("Order confirmation email error: " . $e->getMessage());
 
-        $email_message = "Your order was placed successfully, but the confirmation email could not be sent.";
-        $email_message_type = "warning";
 
-    } catch (PDOException $e) {
+    $email_message = "Your order was placed successfully, but the confirmation email could not be sent.";
+    $email_message_type = "warning";
+
+} catch (PDOException $e) {
         error_log("Order email database error: " . $e->getMessage());
 
         $email_message = "Your order was placed successfully, but email details could not be prepared.";
