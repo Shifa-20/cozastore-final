@@ -27,7 +27,7 @@ jobs:
           local-dir: ./
           server-dir: /htdocs/
           state-name: .ftp-deploy-sync-state.json
-          dry-run: true
+          dry-run: false
           exclude: |
             **/.git*
             **/.git*/**
