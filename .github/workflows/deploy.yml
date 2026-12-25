@@ -25,11 +25,11 @@ jobs:
           timeout: 300000
           local-dir: ./
           server-dir: /htdocs/
-          dry-run: false
+          state-name: .ftp-deploy-sync-state.json
+          dry-run: true
           exclude: |
             **/.git*
             **/.git*/**
             **/.github/**
             **/node_modules/**
             **/ftp-test/**
-            
