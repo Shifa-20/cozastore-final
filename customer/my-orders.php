@@ -1,4 +1,6 @@
 <?php 
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception as MailException;
 ini_set('display_errors', 1); 
 ini_set('display_startup_errors', 1); 
 error_reporting(E_ALL); 
@@ -11,8 +13,179 @@ if (!isset($_SESSION['user_id'])) {
     exit(); 
 } 
  
-require_once '../config/db.php'; 
+require_once '../config/db.php';
+require_once '../config/email_config.php';
+require_once '../PHPMailer/Exception.php';
+require_once '../PHPMailer/PHPMailer.php';
+require_once '../PHPMailer/SMTP.php'; 
 $user_id = $_SESSION['user_id']; 
+
+//Generate CSRF token for secure cancellation requests
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+// Handle customer order cancellation
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_order'])) {
+
+   // Verify CSRF token
+   if(
+    !isset($_POST['csrf_token']) ||
+    !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
+   ) {
+    $_SESSION['order_message'] = "Invalid request. Please try again.";
+    $_SESSION['order_message_type'] = "danger";
+   } else {
+    $order_id = filter_var(
+        $_POST['order_id'] ?? null,
+        FILTER_VALIDATE_INT
+    );
+
+    if (!$order_id || $order_id <= 0) {
+        $_SESSION['order_message'] = "Invalid order.";
+        $_SESSION['order_message_type'] = "danger";
+    } else {
+        try {
+            $pdo->beginTransaction();
+            // Verify that this order belongs to the logged in customer
+            // and lock the order while processing cancellation
+            $order_stmt = $pdo->prepare("
+                SELECT id, status, order_number
+                FROM orders
+                WHERE id = ? AND user_id = ?
+                FOR UPDATE
+            ");
+            $order_stmt->execute([$order_id, $user_id]);
+            $customer_order = $order_stmt->fetch(PDO::FETCH_ASSOC);
+            // Get customer email address
+            $email_stmt = $pdo->prepare("
+                SELECT email
+                FROM users
+                WHERE id = ?
+            ");
+            $email_stmt->execute([$user_id]);
+            $customer = $email_stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$customer_order) {
+                throw new Exception("Order not found");
+            } elseif (
+                $customer_order['status'] !== 'Pending' &&
+                $customer_order['status'] !== 'Dispatched'
+            ) {
+                throw new Exception("Only pending orders can be cancelled.");
+            }
+            // Update order status
+            $cancel_stmt = $pdo->prepare("
+                UPDATE orders
+                SET status = 'Cancelled', cancelled_at = NOW()
+                WHERE id = ? AND user_id = ? 
+                AND status IN ('Pending', 'Dispatched')
+            ");
+            $cancel_stmt->execute([$order_id, $user_id]);
+            if ($cancel_stmt->rowCount() !== 1) {
+                throw new Exception("Unable to cancel this order.");
+            }
+
+            //Fetch ordered products and quantites
+            $items_stmt = $pdo->prepare("
+                SELECT product_id, quantity
+                FROM order_items
+                WHERE order_id = ?
+            ");
+            $items_stmt->execute([$order_id]);
+            $order_items = $items_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Restore product stock
+                $restore_stmt = $pdo->prepare("
+                    UPDATE products
+                    SET stock_quantity = stock_quantity + ?
+                    WHERE id = ?
+                ");
+
+                foreach ($order_items as $item) {
+
+                    $restore_stmt->execute([
+                        (int)$item['quantity'],
+                        (int)$item['product_id']
+                    ]);
+
+                    if ($restore_stmt->rowCount() !== 1) {
+                        throw new Exception("Unable to restore product stock.");
+                    }
+                }
+
+                $pdo->commit();
+                // Send cancellation email to customer and admin
+                try {
+                    // Customer cancellation email
+                    if (!empty($customer['email']) && filter_var($customer['email'], FILTER_VALIDATE_EMAIL)) {
+                        $mail = new PHPMailer(true);
+                        $mail->isSMTP();
+                        $mail->Host = SMTP_HOST;
+                        $mail->SMTPAuth = true;
+                        $mail->Username = SMTP_USERNAME;
+                        $mail->Password = SMTP_PASSWORD;
+                        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                        $mail->Port = SMTP_PORT;
+                        $mail->setFrom(SMTP_USERNAME, 'CozaStore Support');
+                        $mail->addAddress($customer['email']);
+                        $mail->isHTML(true);
+                        $mail->Subject = 'Order Cancellation Confirmation -' . $customer_order['order_number'];
+                        $mail->Body = "
+                               <h2>Order Cancellation Successfully</h2>
+                               <p>Your order has been cancelled successfully.</p>
+                               <p><strong>Order Number:</strong>" . htmlspecialchars($customer_order['order_number']) . "</p>
+                               <p>Thank you for shopping with CozaStore.</p>
+                        ";
+                        $mail->AltBody = "Your order " . $customer_order['order_number'] . " has been cancellation successfully.";
+                        $mail->send();
+                    }
+                    // Admin cancellation notification
+                    $admin_mail = new PHPMailer(true);
+                    $admin_mail->isSMTP();
+                    $admin_mail->Host = SMTP_HOST;
+                    $admin_mail->SMTPAuth = true;
+                    $admin_mail->Username = SMTP_USERNAME;
+                    $admin_mail->Password = SMTP_PASSWORD;
+                    $admin_mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                    $admin_mail->Port = SMTP_PORT;
+                    $admin_mail->setFrom(SMTP_USERNAME, 'CozaStore Support');
+                    $admin_mail->addAddress(ADMIN_EMAIL, ADMIN_NAME);
+                    $admin_mail->isHTML(true);
+                    $admin_mail->Subject = 'Customer Cancelled Order - ' . $customer_order['order_number'];
+                    $admin_mail->Body = "
+                        <h2>Customer Order Cancellation</h2>
+                        <p>A customer has cancelled an order.</p>
+                        <p><strong>Order Number: </strong> " . htmlspecialchars($customer_order['order_number']) . "</p>
+                        <p><strong>Customer Email: </strong> " . htmlspecialchars($customer['email'] ?? 'Not availabe') . "</p>
+                        <p><strong>Previous Status: </strong> " . htmlspecialchars($customer_order['status']) . "</p>
+                    ";
+                    $admin_mail->AltBody = "Customer cancelled order " . $customer_order['order_number'] . 
+                        ". Customer email: " . ($customer['email'] ?? 'Not availabe');
+                    $admin_mail->send();
+                } catch (MailException $mail_error) {
+                    // Cancellation remains successful even if email delivery fails
+                    error_log("Cancellation email error: " . $mail_error->getMessage());
+                }
+                $_SESSION['order_message'] = "Your order has been cancelled successfully.";
+                $_SESSION['order_message_type'] = "success";
+
+            } catch (Exception $e) {
+
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+
+                $_SESSION['order_message'] = $e->getMessage();
+                $_SESSION['order_message_type'] = "danger";
+            }
+        }
+    }
+
+    // Prevent the form from being submitted again on refresh
+    header("Location: my-orders.php");
+    exit();
+}
  
 try { 
     // 2. Fetch all orders for this user along with the shipping name used 
@@ -93,7 +266,15 @@ include_once __DIR__ . '/../includes/header.php';
  
     <?php if (isset($error_message)): ?> 
         <div class="alert alert-danger rounded-3"><?php echo htmlspecialchars($error_message); ?></div> 
-    <?php endif; ?> 
+    <?php endif; ?>
+    <?php if (isset($_SESSION['order_message'])): ?>
+        <div class="alert alert-<?php echo htmlspecialchars($_SESSION['order_message_type'] ?? 'info'); ?> rounded-3">
+            <?php echo htmlspecialchars($_SESSION['order_message']); ?>
+        </div>
+        <?php 
+          unset($_SESSION['order_message'], $_SESSION['order_message_type']);
+        ?>
+        <?php endif; ?>
  
     <?php if (empty($orders)): ?> 
         <div class="card border-0 p-5 text-center bg-white rounded-4 shadow-sm"> 
@@ -134,11 +315,25 @@ if (strtolower($order['status']) === 'completed') {
                             <?php echo htmlspecialchars($order['status']); ?> 
                         </span> 
                     </div> 
-                    <div>
+                    <div class="d-flex flex-column align-items-start gap-2">
                         <a href="../frontend/php/frontend_order details.php?id=<?php echo urlencode($order['id']); ?>" 
                            class="btn btn-outline-secondary rounded-pill px-4 btn-sm fw-bold text-decoration-none">
                             View Details
                         </a>
+                        <?php if (in_array($order['status'], ['Pending', 'Dispatched'], true)): ?>
+                            <form method="POST" action="my-orders.php"
+                                 onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                                <input type="hidden" name="csrf_token"
+                                       value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                                <input type="hidden" name="order_id"
+                                       value="<?php echo (int)$order['id']; ?>">
+                                <button type="submit" name="cancel_order"
+                                        class=" mb-3 btn btn-outline-danger rounded-pill px-4 btn-sm fw-bold">
+                                    Cancel Order
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                        
                     </div>
                 </div> 
  

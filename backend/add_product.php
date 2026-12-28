@@ -21,6 +21,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $price = trim($_POST['price']);
     $desc  = trim($_POST['description']);
     $status = isset($_POST['status']) ? 1 : 0;
+    //Stock management fields
+    $stock_quantity = filter_var(
+        $_POST['stock_quantity'] ?? 0,
+        FILTER_VALIDATE_INT
+    );
+
+    $low_stock_threshold = filter_var(
+        $_POST['low_stock_threshold'] ?? 5,
+        FILTER_VALIDATE_INT
+    );
     
     // Variant arrays
     $sizes  = isset($_POST['sizes']) ? $_POST['sizes'] : [];
@@ -51,13 +61,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if (!empty($name) && !empty($sku) && is_numeric($price)) {
+    if (
+        !empty($name) && 
+        !empty($sku) && 
+        is_numeric($price) &&
+        $stock_quantity !== false &&
+        $stock_quantity >= 0 &&
+        $low_stock_threshold !== false &&
+        $low_stock_threshold >= 0
+    ) {
         try {
             $pdo->beginTransaction();
 
             // 1. Insert product into main database table
-            $stmt = $pdo->prepare("INSERT INTO products (name, sku, price, description, image, status) VALUES (?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$name, $sku, $price, $desc, $image_name, $status]);
+            $stmt = $pdo->prepare("
+                INSERT INTO products 
+                (name, sku, price, description, image, status, stock_quantity, low_stock_threshold) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $stmt->execute([
+                $name, 
+                $sku, 
+                $price, 
+                $desc, 
+                $image_name, 
+                $status,
+                $stock_quantity,
+                $low_stock_threshold
+            ]);
             $product_id = $pdo->lastInsertId();
 
             // 2. Insert associated sizes
@@ -270,6 +301,21 @@ try {
                                 <label for="price" class="form-label fw-bold">Price ($)</label>
                                 <input type="number" name="price" id="price" class="form-control" step="0.01" min="0" placeholder="0.00" required>
                             </div>
+                            <!-- Stock Management Fields -->
+                             <div class="col-md-6">
+                                <label for="stock_quantity" class="form-label fw-bold">
+                                    Initial Stock Quantity
+                                </label>
+                                <input type="number" name="stock_quantity" id="stock_quantity"
+                                      class="form-control" min="0" value="0" required>
+                             </div>
+                             <div class="col-md-6">
+                                <label for="low_stock_threshold" class="form-label fw-bold">
+                                    Low Stock Alert Threshold
+                                </label>
+                                <input type="number" name="low_stock_threshold" id="low_stock_threshold"
+                                      class="form-control" min="0" value="5" required>
+                             </div>
 
                             <div class="col-12">
                                 <label for="description" class="form-label fw-bold">Description</label>

@@ -27,37 +27,90 @@ if ($product_id <= 0) {
 
 // Handle Add to Cart POST submission on this page
 $cart_added_msg = '';
+$cart_error_msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
-    $qty   = isset($_POST['num-product']) ? max(1, (int)$_POST['num-product']) : 1;
-    $size  = isset($_POST['size']) ? trim($_POST['size']) : 'M';
-    $color = isset($_POST['color']) ? trim($_POST['color']) : 'Default';
+    $qty = isset($_POST['num-product']) 
+	    ? max(1, (int)$_POST['num-product']) : 1;
+    $size = isset($_POST['size']) 
+	    ? trim($_POST['size']) : 'M';
+    $color = isset($_POST['color']) 
+	    ? trim($_POST['color']) : 'Default';
+    // Get current stock from database
+	$stock_stmt = $pdo->prepare("
+	    SELECT name, stock_quantity
+		FROM products
+		WHERE id = ? AND status = 1
+	");
+    $stock_stmt->execute([$product_id]);
+    $stock_product = $stock_stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
-        $_SESSION['cart'] = [];
-    }
+    if (!$stock_product) {
 
-    $found = false;
-    foreach ($_SESSION['cart'] as &$cart_item) {
-        if ((int)$cart_item['product_id'] === $product_id && $cart_item['size'] === $size && $cart_item['color'] === $color) {
-            $cart_item['quantity'] = $qty;
-            $found = true;
-            break;
+        $cart_error_msg = "Product is unavailable.";
+
+    } else {
+
+        $available_stock = (int)$stock_product['stock_quantity'];
+
+        // Calculate quantities of other variants of this product
+        $other_quantity = 0;
+
+        if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
+            foreach ($_SESSION['cart'] as $item) {
+
+                if ((int)$item['product_id'] === $product_id &&
+                    (($item['size'] ?? '') !== $size ||
+                     ($item['color'] ?? '') !== $color)) {
+
+                    $other_quantity += (int)$item['quantity'];
+                }
+            }
+        }
+
+        if ($qty <= 0) {
+
+            $cart_error_msg = "Please enter a valid quantity.";
+
+        } elseif ($qty + $other_quantity > $available_stock) {
+
+            $cart_error_msg = "Only " . max(0, $available_stock - $other_quantity) .
+                " units are available.";
+
+        } else {
+
+            if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
+                $_SESSION['cart'] = [];
+            }
+
+            $found = false;
+
+            foreach ($_SESSION['cart'] as &$cart_item) {
+
+                if ((int)$cart_item['product_id'] === $product_id &&
+                    $cart_item['size'] === $size &&
+                    $cart_item['color'] === $color) {
+
+                    $cart_item['quantity'] = $qty;
+                    $found = true;
+                    break;
+                }
+            }
+
+            unset($cart_item);
+
+            if (!$found) {
+                $_SESSION['cart'][] = [
+                    'product_id' => $product_id,
+                    'quantity' => $qty,
+                    'size' => $size,
+                    'color' => $color
+                ];
+            }
+
+            header("Location: ../frontend/php/shoping-cart.php");
+            exit();
         }
     }
-    unset($cart_item);
-
-    if (!$found) {
-    $_SESSION['cart'][] = [
-        'product_id' => $product_id,
-        'quantity'   => $qty,
-        'size'       => $size,
-        'color'      => $color
-    ];
-}
-
-// Redirect to shopping cart after adding product
-header("Location: ../frontend/php/shoping-cart.php");
-exit();
 }
 
 // Fetch main product details
@@ -271,6 +324,11 @@ include_once __DIR__ . '/../includes/header.php';
 					<a href="../frontend/php/shoping-cart.php" class="alert-link ml-2">View Cart</a>
 				</div>
 			<?php endif; ?>
+			<?php if (!empty($cart_error_msg)): ?>
+				<div class="alert alert-danger" role="alert">
+					<?php echo htmlspecialchars($cart_error_msg); ?>
+				</div>
+			<?php endif; ?>
 
 			<div class="row">
 				<div class="col-md-6 col-lg-7 p-b-30">
@@ -304,20 +362,44 @@ include_once __DIR__ . '/../includes/header.php';
 						</h4>
 
 						<!-- Single Product Price -->
-<div class="p-t-15">
-    <span class="stext-102 cl3">Price:</span>
-    <h4 class="mtext-106 cl2">
-        $<?php echo number_format((float)$product['price'], 2); ?>
-    </h4>
-</div>
+                        <div class="p-t-15">
+                           <span class="stext-102 cl3">Price:</span>
+                           <h4 class="mtext-106 cl2">
+                               $<?php echo number_format((float)$product['price'], 2); ?>
+                           </h4>
+                        </div>
+						<!-- Product Stock Availability -->
+						 <div class="p-t-15">
+							<span class="stext-102 cl3">Availability</span>
 
-<!-- Total Amount Based on Quantity -->
-<div class="p-t-15">
-    <span class="stext-102 cl3">Total Amount:</span>
-    <h4 class="mtext-106 cl2" id="product-total">
-        $<?php echo number_format((float)$product['price'] * $existing_quantity, 2); ?>
-    </h4>
-</div>
+							<?php
+							  $stock_quantity = (int)$product['stock_quantity'];
+							  $low_stock_threshold = (int)$product['low_stock_threshold'];
+							?>
+
+							<?php if ($stock_quantity <= 0): ?>
+								<p class="text-danger font-weight-bold">
+									Out of Stock 
+							    </p>
+							<?php elseif ($stock_quantity <= $low_stock_threshold): ?>
+								<p class="text-warning font-weight-bold">
+									Only <?php echo $stock_quantity; ?> left! Hurry up.
+							    </p>
+							<?php else: ?>
+								<p class="text-success font-weight-bold">
+									In Stock - <?php echo $stock_quantity; ?> available
+							    </p>
+							<?php endif; ?>
+						 </div>
+                                
+
+                        <!-- Total Amount Based on Quantity -->
+                        <div class="p-t-15">
+                           <span class="stext-102 cl3">Total Amount:</span>
+                           <h4 class="mtext-106 cl2" id="product-total">
+                               $<?php echo number_format((float)$product['price'] * $existing_quantity, 2); ?>
+                           </h4>
+                        </div>
 
 						<p class="stext-102 cl3 p-t-23">
 							<?php echo !empty($product['description']) ? nl2br(htmlspecialchars($product['description'])) : 'High-quality apparel crafted for everyday comfort and timeless style.'; ?>
@@ -374,16 +456,21 @@ include_once __DIR__ . '/../includes/header.php';
 										<input class="mtext-104 cl3 txt-center num-product"
                                                type="number"
                                                name="num-product"
-                                               value="<?php echo $existing_quantity; ?>"
-                                               min="1">
+                                               value="<?php echo min($existing_quantity, max(1, $stock_quantity)); ?>"
+                                               min="1"
+											   max="<?php echo $stock_quantity; ?>"
+											   <?php echo $stock_quantity <= 0 ? 'disabled' : ''; ?>>
 
 										<div class="btn-num-product-up cl8 hov-btn3 trans-04 flex-c-m">
 											<i class="fs-16 zmdi zmdi-plus"></i>
 										</div>
 									</div>
 
-									<button type="submit" name="add_to_cart" class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04">
-										Add to cart
+									<button type="submit" 
+									        name="add_to_cart" 
+											class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04"
+											<?php echo $stock_quantity <= 0 ? 'disabled' : ''; ?>>
+										<?php echo $stock_quantity <= 0 ? 'Out of Stock' : 'Add to Cart'; ?>
 									</button>
 								</div>
 							</div>	

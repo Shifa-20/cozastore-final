@@ -60,12 +60,33 @@ if (isset($_GET['delete_id'])) {
     }
 }
 
-// Fetch all products for inventory management listing
+// Stock status filter
+$stock_status = $_GET['stock_status'] ?? 'all';
+$allowed_filter = ['all', 'in_stock', 'low_stock', 'out_of_stock'];
+if (!in_array($stock_status, $allowed_filter, true)) {
+    $stock_status = 'all';
+}
+
+// Fetch products according to selected stock filter
 try {
-    $stmt = $pdo->query("SELECT * FROM products ORDER BY created_at DESC");
+    $sql = "SELECT * FROM products";
+    if ($stock_status === 'in_stock') {
+        $sql .= " WHERE stock_quantity > low_stock_threshold";
+    }
+    elseif ($stock_status === 'low_stock') {
+        $sql .= " WHERE stock_quantity > 0
+                  AND stock_quantity <= low_stock_threshold";
+    }
+    elseif ($stock_status === 'out_of_stock') {
+        $sql .= " WHERE stock_quantity = 0";
+    }
+
+    $sql .= " ORDER BY created_at DESC";
+
+    $stmt = $pdo->query($sql);
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    $message = "Database Error: " . $e->getMessage();
+    $message = "Database Error: " . $E->getMessage();
     $message_type = "danger";
 }
 ?>
@@ -204,6 +225,31 @@ try {
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             <?php endif; ?>
+            <!-- Stock Status Filters -->
+             <div class="card shadow-sm border-0 rounded-3 mt-4 mb-3">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Filter Products by Stock</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="manage_products.php?stock_status=all"
+                           class="btn <?php echo $stock_status === 'all' ? 'btn-primary' : 'btn-outline-primary'; ?>">
+                           All Products
+                        </a>
+                        <a href="manage_products.php?stock_status=in_stock"
+                           class="btn <?php echo $stock_status === 'in_stock' ? 'btn-success' : 'btn-outline-success'; ?>">
+                            In Stock
+                        </a>
+                        <a href="manage_products.php?stock_status=low_stock"
+                           class="btn <?php echo $stock_status === 'low_stock' ? 'btn-warning' : 'btn-outline-warning'; ?>">
+                            Low Stock
+                        </a>
+                        <a href="manage_products.php?stock_status=out_of_stock"
+                           class="btn <?php echo $stock_status === 'out_of_stock' ? 'btn-danger' : 'btn-outline-danger'; ?>">
+                            Out of Stock 
+                        </a>
+
+                    </div>
+                </div>
+             </div>
 
             <div class="card shadow-sm border-0 rounded-3 mt-4">
                 <div class="card-body p-0">
@@ -215,6 +261,8 @@ try {
                                     <th>Product Name</th>
                                     <th>SKU</th>
                                     <th>Price</th>
+                                    <th>Stock Quantity</th>
+                                    <th>Stock Status</th> 
                                     <th>Status</th>
                                     <th class="text-end pe-4">Actions</th>
                                 </tr>
@@ -233,6 +281,20 @@ try {
                                             <td class="fw-bold"><?php echo htmlspecialchars($row['name']); ?></td>
                                             <td><code><?php echo htmlspecialchars($row['sku']); ?></code></td>
                                             <td>$<?php echo number_format($row['price'], 2); ?></td>
+                                            <!-- Stock Quantity -->
+                                             <td>
+                                                <?php echo (int)$row['stock_quantity']; ?>
+                                             </td>
+                                            <!-- Stock Status -->
+                                             <td>
+                                                <?php if ((int)$row['stock_quantity'] === 0): ?>
+                                                    <span class="badge bg-danger">Out of Stock</span>
+                                                <?php elseif ((int)$row['stock_quantity'] <= (int)$row['low_stock_threshold']): ?>
+                                                    <span class="badge bg-warning text-dark">Low Stock</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-success">In Stock</span>
+                                                <?php endif; ?>
+                                             </td>
                                             <td>
                                                 <?php if ($row['status'] == 1): ?>
                                                     <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-20 px-2 py-1">Active</span>

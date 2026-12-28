@@ -136,22 +136,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
         $order_id = $pdo->lastInsertId();
 
         foreach ($_SESSION['cart'] as $cart_item) {
-            $p_stmt = $pdo->prepare("SELECT name, price FROM products WHERE id = :id");
-            $p_stmt->execute(['id' => $cart_item['product_id']]);
-            $prod_info = $p_stmt->fetch(PDO::FETCH_ASSOC);
 
-            if ($prod_info) {
-                $item_stmt = $pdo->prepare("INSERT INTO order_items (order_id, product_id, price, quantity, size, color) VALUES (?, ?, ?, ?, ?, ?)");
-                $item_stmt->execute([
-                    $order_id, 
-                    $cart_item['product_id'], 
-                    $prod_info['price'], 
-                    $cart_item['quantity'], 
-                    $cart_item['size'] ?? '', 
-                    $cart_item['color'] ?? ''
-                ]);
-            }
-        }
+    $product_id = (int)$cart_item['product_id'];
+    $quantity = (int)$cart_item['quantity'];
+
+    if ($quantity <= 0) {
+        throw new Exception("Invalid product quantity.");
+    }
+
+    // Get product details and lock stock row
+    $p_stmt = $pdo->prepare("
+        SELECT name, price, stock_quantity
+        FROM products
+        WHERE id = ?
+        FOR UPDATE
+    ");
+    $p_stmt->execute([$product_id]);
+
+    $prod_info = $p_stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$prod_info) {
+        throw new Exception("Product not found.");
+    }
+
+    // Check available stock
+    if ($quantity > (int)$prod_info['stock_quantity']) {
+        throw new Exception(
+            "Insufficient stock for " . $prod_info['name'] .
+            ". Available stock: " . $prod_info['stock_quantity']
+        );
+    }
+
+    // Insert order item
+    $item_stmt = $pdo->prepare("
+        INSERT INTO order_items
+        (order_id, product_id, price, quantity, size, color)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ");
+
+    $item_stmt->execute([
+        $order_id,
+        $product_id,
+        $prod_info['price'],
+        $quantity,
+        $cart_item['size'] ?? '',
+        $cart_item['color'] ?? ''
+    ]);
+
+    // Deduct stock
+    $stock_stmt = $pdo->prepare("
+        UPDATE products
+        SET stock_quantity = stock_quantity - ?
+        WHERE id = ? AND stock_quantity >= ?
+    ");
+
+    $stock_stmt->execute([$quantity, $product_id, $quantity]);
+
+    if ($stock_stmt->rowCount() !== 1) {
+        throw new Exception("Unable to update stock.");
+    }
+}
 
         $pdo->commit();
         

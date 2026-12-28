@@ -69,7 +69,31 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
             if ($stmt->rowCount() === 0) {
                 throw new Exception ("Order status could not be changed.");
             }
+            // Restore stock when a Pending order is cancelled
+            if ($status === 'Cancelled') {
+                $items_stmt = $pdo->prepare("
+                    SELECT product_id, quantity
+                    FROM order_items
+                    WHERE order_id = ?
+                ");
+                $items_stmt->execute([$order_id]);
+                $order_items = $items_stmt->fetchAll(PDO::FETCH_ASSOC);
 
+                $restore_stmt = $pdo->prepare("
+                    UPDATE products
+                    SET stock_quantity = stock_quantity + ?
+                    WHERE id = ?
+                ");
+                foreach ($order_items as $item) {
+                    $restore_stmt->execute([
+                        (int)$item['quantity'],
+                        (int)$item['product_id']
+                    ]);
+                    if ($restore_stmt->rowCount() !== 1) {
+                        throw new Exception("Unable to restore product stock.");
+                    }
+                }
+            }
             //Create customer notifications
             if ($status === 'Dispatched') {
                 $notification_message = "Great news! Your order #" . 

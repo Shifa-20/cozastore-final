@@ -11,6 +11,9 @@ if (!isset($_SESSION['admin_id'])) {
 $message = "";
 $message_type = "";
 $unread_messages = 0;
+$low_stock_count = 0;
+$out_of_stock_count = 0;
+$low_stock_products = [];
 // Fetch counts for dashboard widgets safely
 try {
     // 1. Total Products Count
@@ -34,8 +37,35 @@ try {
     $cancelled_orders = $cancel_stmt->fetchColumn();
 
     // 6. Unread Messages Count
-$unread_stmt = $pdo->query("SELECT COUNT(*) FROM contact_messages WHERE is_read = 0");
-$unread_messages = $unread_stmt->fetchColumn();
+    $unread_stmt = $pdo->query("SELECT COUNT(*) FROM contact_messages WHERE is_read = 0");
+    $unread_messages = $unread_stmt->fetchColumn();
+
+    // 7. Low Stock Products Count
+    $low_stock_stmt = $pdo->query("
+        SELECT COUNT(*)
+        FROM products
+        WHERE stock_quantity > 0
+        AND stock_quantity <= low_stock_threshold
+    ");
+    $low_stock_count = $low_stock_stmt->fetchColumn();
+
+    // 8. Out of Stock Products Count
+    $out_of_stock_stmt = $pdo->query("
+        SELECT COUNT(*)
+        FROM products
+        WHERE stock_quantity = 0
+    ");
+    $out_of_stock_count = $out_of_stock_stmt->fetchColumn();
+
+    // 9. Fetch Products Needing Restocking
+    $stock_products_stmt = $pdo->query("
+        SELECT id, name, stock_quantity, low_stock_threshold
+        FROM products
+        WHERE stock_quantity <= low_stock_threshold
+        ORDER BY stock_quantity ASC
+    ");
+    $low_stock_products = $stock_products_stmt->fetchAll(PDO::FETCH_ASSOC);
+
 
 } catch (PDOException $e) {
     $message = "Database Error: " . $e->getMessage();
@@ -194,7 +224,38 @@ $unread_messages = $unread_stmt->fetchColumn();
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             <?php endif; ?>
-
+            <?php if ($low_stock_count > 0 || $out_of_stock_count > 0): ?>
+                <div class="alert alert-warning mb-4">
+                    <h5 class="fw-bold">
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                        Stock Alerts
+                    </h5>
+                    <p class="mb-2">
+                        Low Stock Products: <strong><?php echo $low_stock_count; ?></strong>
+                        <br>
+                        Out of Stock Products: <strong><?php echo $out_of_stock_count; ?></strong>
+                    </p>
+                    <hr>
+                    <strong>Products Needing Restocking: </strong>
+                    <ul class="mb-3 mt-2">
+                        <?php foreach ($low_stock_products as $stock_product): ?>
+                            <li>
+                                <?php echo htmlspecialchars($stock_product['name']); ?>
+                                -
+                                <?php echo (int)$stock_product['stock_quantity']; ?> units left 
+                                <?php if ((int)$stock_product['stock_quantity'] === 0): ?>
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                <?php else: ?>
+                                    <span class="badge bg-warning text-dark">Low Stock</span>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <a href="manage_products.php" class="btn btn-dark btn-sm">
+                        Manage Products
+                    </a>
+                </div>
+                <?php endif; ?>
             <div class="row g-4">
                 <div class="col-xl-4 col-md-6">
                     <a href="manage_products.php" class="card-stat p-4 h-100">

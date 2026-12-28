@@ -25,12 +25,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $price = floatval($_POST['price']);
     $description = trim($_POST['description']);
     $status = isset($_POST['status']) ? intval($_POST['status']) : 0;
-    
+    // Stock Management fields
+    $stock_quantity = filter_var(
+        $_POST['stock_quantity'] ?? 0,
+        FILTER_VALIDATE_INT
+    );
+    $low_stock_threshold = filter_var(
+        $_POST['low_stock_threshold'] ?? 5,
+        FILTER_VALIDATE_INT
+    );
     $sizes = isset($_POST['sizes']) ? $_POST['sizes'] : [];
     $colors = isset($_POST['colors']) ? $_POST['colors'] : [];
 
     // Simple backend validations
-    if (empty($name) || empty($sku) || $price <= 0) {
+    if (
+        empty($name) || 
+        empty($sku) || 
+        $price <= 0 ||
+        $stock_quantity === false ||
+        $stock_quantity < 0 ||
+        $low_stock_threshold === false ||
+        $low_stock_threshold < 0
+    ) {
         $message = "Product name, unique SKU, and a valid price greater than 0 are required.";
         $message_type = "danger";
     } else {
@@ -76,7 +92,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             // Update core table entry settings
-            $updateProd = $pdo->prepare("UPDATE products SET name = :name, sku = :sku, price = :price, description = :description, image = :image, status = :status WHERE id = :id");
+            $updateProd = $pdo->prepare("
+                UPDATE products SET 
+                name = :name, 
+                sku = :sku, 
+                price = :price, 
+                description = :description, 
+                image = :image, 
+                status = :status, 
+                stock_quantity = :stock_quantity,
+                low_stock_threshold = :low_stock_threshold
+              WHERE id = :id
+            ");
             $updateProd->execute([
                 'name' => $name,
                 'sku' => $sku,
@@ -84,6 +111,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'description' => $description,
                 'image' => $image_name,
                 'status' => $status,
+                'stock_quantity' => $stock_quantity,
+                'low_stock_threshold' => $low_stock_threshold,
                 'id' => $product_id
             ]);
 
@@ -324,6 +353,34 @@ try {
                         </select>
                     </div>
                 </div>
+                <!-- Stock Management Fields -->
+                 <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            Available Stock Quantity
+                        </label>
+                        <input
+                           type="number"
+                           name="stock_quantity"
+                           class="form-control"
+                           min="0"
+                           value="<?php echo htmlspecialchars($product['stock_quantity']); ?>"
+                           required
+                        >
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            Low Stock Alert Threshold
+                        </label>
+                        <input 
+                            type="number"
+                            name="low_stock_threshold"
+                            class="form-control"
+                            min="0"
+                            value="<?php echo htmlspecialchars($product['low_stock_threshold']); ?>"
+                        >
+                    </div>
+                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Product Description</label>
