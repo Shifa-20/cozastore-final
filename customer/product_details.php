@@ -1,6 +1,12 @@
 <?php
 session_start();
 require_once '../config/db.php';
+// Generate CSRF token for review forms
+if (empty($_SESSION['review_csrf_token'])) {
+    $_SESSION['review_csrf_token'] = bin2hex(random_bytes(32));
+}
+
+$review_csrf_token = $_SESSION['review_csrf_token'];
 
 $user_id = $_SESSION['user_id'] ?? null;
 if ($user_id !== null) {

@@ -29,7 +29,7 @@ $product_id = (int)($_POST['product_id'] ?? 0);
 $rating = (int)($_POST['rating'] ?? 0);
 $comment = trim($_POST['comment'] ?? '');
 
-if ($product_id <= 0 || $rating < 1 || $rating > 5 || $cpmment === ''){
+if ($product_id <= 0 || $rating < 1 || $rating > 5 || $comment === ''){
     header("Location: product_details.php?id=" . $product_id . "&review_status=invalid");
     exit();
 }
