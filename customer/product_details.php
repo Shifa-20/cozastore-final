@@ -699,35 +699,11 @@ include_once __DIR__ . '/../includes/header.php';
 								<?php echo htmlspecialchars($existing_review['status']); ?>
 							</strong>
 						</p>
-						<!-- Edit Review Form -->
-						 <form method="POST" action="edit_review.php" class="m-t-20">
-							<input type="hidden" name="review_id"
-							       value="<?php echo (int)$existing_review['id']; ?>">
-							<input type="hidden" name="csrf_token"
-							       value="<?php echo htmlspecialchars($review_csrf_token); ?>">
-							<div class="form-group">
-								<label>Update Rating</label>
-								<select name="rating" class="form-control" required>
-									<?php for ($i = 5; $i >= 1; $i--): ?>
-										<option value="<?php echo $i; ?>"
-										    <?php echo ((int)$existing_review['rating'] === $i) ? 'selected' : ''; ?>>
-										    <?php echo $i; ?> Stars
-									    </option>
-										<?php endfor; ?>
-								</select>
-							</div>
-							<div class="form-group">
-								<label>Update Comment</label>
-								<textarea name="comment"
-								          class="form-control"
-										  rows="3"
-										  maxlength="2000"
-										  required><?php echo htmlspecialchars($existing_review['comment']); ?></textarea>
-							</div>
-							<button type="submit" class="btn btn-primary">
-								Update Review
-							</button>
-						 </form>
+						<!-- Edit Review Button -->
+<a href="edit_review_form.php?id=<?php echo (int)$existing_review['id']; ?>"
+   class="btn btn-primary m-t-20">
+    Edit Review
+</a>
 						 <!-- Delete Review Form -->
 						  <form method="POST"
 						        action="delete_review.php"
