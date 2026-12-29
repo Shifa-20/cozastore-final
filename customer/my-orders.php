@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_order'])) {
                 UPDATE orders
                 SET status = 'Cancelled', cancelled_at = NOW()
                 WHERE id = ? AND user_id = ? 
-                AND status 'Pending'
+                AND status = 'Pending'
             ");
             $cancel_stmt->execute([$order_id, $user_id]);
             if ($cancel_stmt->rowCount() !== 1) {
@@ -319,7 +319,7 @@ if (strtolower($order['status']) === 'completed') {
                            class="btn btn-outline-secondary rounded-pill px-4 btn-sm fw-bold text-decoration-none">
                             View Details
                         </a>
-                        <?php if (in_array($order['status'], ['Pending', 'Dispatched'], true)): ?>
+                        <?php if ($order['status'] === 'Pending'): ?>
                             <form method="POST" action="my-orders.php"
                                  onsubmit="return confirm('Are you sure you want to cancel this order?');">
                                 <input type="hidden" name="csrf_token"

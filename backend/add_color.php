@@ -102,6 +102,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <a href="all_orders.php" class="nav-link"><i class="fa-solid fa-receipt me-3"></i>View Orders</a>
                 </li>
                 <li>
+                    <a href="manage_reviews.php" class="nav-link">
+                       <i class="fa-solid fa-star me-3"></i>Manage Reviews
+                    </a>
+                </li>
+                <li>
                     <a href="subscribers.php" class="nav-link"><i class="fa-solid fa-envelope me-3"></i>Subscribers</a>
                 </li>
                 <li>

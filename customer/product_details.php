@@ -3,7 +3,30 @@ session_start();
 require_once '../config/db.php';
 
 $user_id = $_SESSION['user_id'] ?? null;
-// Get existing quantity of this product from cart
+if ($user_id !== null) {
+	$purchase_stmt = $pdo->prepare("
+	    SELECT COUNT(*)
+		FROM orders o
+		JOIN order_items oi ON o.id = oi.order_id
+		WHERE o.user_id = ?
+		    AND oi.product_id = ?
+			AND o.status = 'Dispatched'
+	");
+	$purchase_stmt->execute([$user_id, $product_id ?? (int)($_GET['id'] ?? 0)]);
+	$can_review = (int)$purchase_stmt->fetchColumn() > 0;
+
+	// Check whether the customer has already submitted a review
+	$existing_review_stmt = $pdo->prepare("
+	    SELECT id, rating, comment, status
+		FROM reviews
+		WHERE user_id = ? AND product_id = ?
+	");
+	$existing_review_stmt->execute([
+		$user_id,
+		(int)($_GET['id'] ?? 0)
+	]);
+	$existing_review = $existing_review_stmt->fetch(PDO::FETCH_ASSOC);
+}
 // Get existing quantity of this product from cart
 $existing_quantity = 1;
 
@@ -127,6 +150,37 @@ if (!$product) {
     header("Location: ../frontend/php/index.php");
     exit;
 }
+
+// Fetch approved reviews for this product
+$reviews_stmt = $pdo->prepare("
+    SELECT
+        r.rating,
+        r.comment,
+        r.created_at,
+        CONCAT(u.first_name, ' ', u.last_name) AS name
+    FROM reviews r
+    JOIN users u ON r.user_id = u.id
+    WHERE r.product_id = ?
+      AND r.status = 'Approved'
+    ORDER BY r.created_at DESC
+");
+
+$reviews_stmt->execute([$product_id]);
+$approved_reviews = $reviews_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Calculate average rating and total approved reviews
+$rating_stmt = $pdo->prepare("
+    SELECT
+	    AVG(rating) AS average_rating,
+		COUNT(*) AS total_reviews
+	FROM reviews
+	WHERE product_id = ?
+	    AND status = 'Approved'
+");
+$rating_stmt->execute([$product_id]);
+$rating_summary = $rating_stmt->fetch(PDO::FETCH_ASSOC);
+$average_rating = (float)($rating_summary['average_rating'] ?? 0);
+$total_reviews = (int)($rating_summary['total_reviews'] ?? 0);
 
 // Prepare product images array
 $product_images = [];
@@ -487,6 +541,30 @@ include_once __DIR__ . '/../includes/header.php';
 					</div>
 				</div>
 			</div>
+			<!-- Review Submission Messages -->
+			 <?php if (isset($_GET['review_status'])): ?>
+				<?php if ($_GET['review_status'] === 'submitted'): ?>
+					<div class="alert alert-success">
+						Your review has been submitted successfully. It will appear after admin approval.
+				    </div>
+				<?php elseif ($_GET['review_status'] === 'not_eligible'): ?>
+					<div class="alert alert-warning">
+						You can review this product only after it has been dispatched in your order.
+				    </div>
+				<?php elseif ($_GET['review_status'] === 'already_exists'): ?>
+					<div class="alert alert-info">
+						You have already submitted a review for this product.
+				    </div>
+				<?php elseif ($_GET['review_status'] === 'invalid'): ?>
+					<div class="alert alert-danger">
+						Please provide a valid rating and comment.
+				    </div>
+				<?php else: ?>
+					<div class="alert alert-danger">
+						Something went wrong. Please try again.
+				    </div>
+				<?php endif; ?>
+			<?php endif;?>
 
 			<!-- Description Tab -->
 			<div class="bor10 m-t-50 p-t-43 p-b-40">
@@ -541,6 +619,160 @@ include_once __DIR__ . '/../includes/header.php';
 				Category: <?php echo htmlspecialchars(ucfirst($product['category'])); ?>
 			</span>
 		</div>
+		<!-- Product Reviews Section -->
+		 <div class="container p-t-50 p-b-50">
+			<h3 class="ltext-106 cl15 p-b-20">
+				Customer Reviews
+			</h3>
+			<!-- Average Rating -->
+			 <div class="p-b-30">
+				<h4>
+					<?php echo number_format($average_rating, 1); ?> / 5
+				</h4>
+				<div style="color: #f5a623; font-size: 24px;">
+					<?php
+                    echo str_repeat('★', (int)round($average_rating));
+                    echo str_repeat('☆', 5 - (int)round($average_rating));
+                    ?>
+				</div>
+				<p>
+					Based on <?php echo $total_reviews; ?>
+					approved review(s).  
+				</p>
+			 </div>
+			 <hr>
+			 <!-- Submit Review Form -->
+			  <?php if ($user_id !== null && $can_review && !$existing_review): ?>
+				<h4 class="m-b-20">Write Your Review</h4>
+				<form method="POST" action="submit_review.php">
+					<input type="hidden" name="product_id"
+					       value="<?php echo $product_id; ?>">
+					<input type="hidden" name="csrf_token"
+					       value="<?php echo htmlspecialchars($review_csrf_token); ?>">
+					<div class="form-group">
+						<label>Rating</label>
+						<select name="rating" class="form-control" required>
+							<option value="">Select Rating</option>
+							<option value="5">★★★★★ - Excellent</option>
+                            <option value="4">★★★★ - Very Good</option>
+                            <option value="3">★★★ - Good</option>
+                            <option value="2">★★ - Fair</option>
+                            <option value="1">★ - Poor</option>
+						</select>
+					</div>
+					<div class="form-group">
+						<label>Your Comment</label>
+						<textarea name="comment"
+						          class="form-control"
+								  rows="4"
+								  maxlength="2000"
+								  placeholder="Share your experience with this product..."
+								  required></textarea>
+
+					</div>
+					<button type="submit" class="btn btn-primary">
+						Submit Review
+					</button>
+				</form>
+				<?php elseif ($user_id === null): ?>
+					<p>Please <a href="login.php">Login</a> to write a review.</p>
+				
+					<?php elseif ($existing_review): ?>
+					<div class="border rounded p-3 m-b-20">
+						<h5>Your Review</h5>
+						<p>
+							Rating:
+							<?php echo (int)$existing_review['rating']; ?> / 5
+						</p>
+						<p>
+							<?php echo nl2br(htmlspecialchars($existing_review['comment'])); ?>
+						</p>
+						<p>
+							Status:
+							<strong>
+								<?php echo htmlspecialchars($existing_review['status']); ?>
+							</strong>
+						</p>
+						<!-- Edit Review Form -->
+						 <form method="POST" action="edit_review.php" class="m-t-20">
+							<input type="hidden" name="review_id"
+							       value="<?php echo (int)$existing_review['id']; ?>">
+							<input type="hidden" name="csrf_token"
+							       value="<?php echo htmlspecialchars($review_csrf_token); ?>">
+							<div class="form-group">
+								<label>Update Rating</label>
+								<select name="rating" class="form-control" required>
+									<?php for ($i = 5; $i >= 1; $i--): ?>
+										<option value="<?php echo $i; ?>"
+										    <?php echo ((int)$existing_review['rating'] === $i) ? 'selected' : ''; ?>>
+										    <?php echo $i; ?> Stars
+									    </option>
+										<?php endfor; ?>
+								</select>
+							</div>
+							<div class="form-group">
+								<label>Update Comment</label>
+								<textarea name="comment"
+								          class="form-control"
+										  rows="3"
+										  maxlength="2000"
+										  required><?php echo htmlspecialchars($existing_review['comment']); ?></textarea>
+							</div>
+							<button type="submit" class="btn btn-primary">
+								Update Review
+							</button>
+						 </form>
+						 <!-- Delete Review Form -->
+						  <form method="POST"
+						        action="delete_review.php"
+								class="m-t-20"
+								onsubmit="return confirm('Are you sure you want to delete your review?');">
+							   <input type="hidden" name="review_id"
+                   value="<?php echo (int)$existing_review['id']; ?>">
+
+            <input type="hidden" name="csrf_token"
+                   value="<?php echo htmlspecialchars($review_csrf_token); ?>">
+
+            <button type="submit" class="btn btn-danger">
+                Delete Review
+            </button>
+
+        </form>
+
+    </div>
+						<p class="text-muted">
+							Only customers with a dispatched order containing this product can write a review.
+						</p>
+					<?php endif; ?>
+					<hr>
+					<!-- Display Approved Reviews -->
+					 <h4 class="m-b-20">Customer Feedback</h4>
+					 <?php if (!empty($approved_reviews)): ?>
+						<?php foreach ($approved_reviews as $review): ?>
+							<div class="border rounded p-3 m-b-20">
+								<h5>
+									<?php echo htmlspecialchars($review['name']); ?>
+								</h5>
+								<div style="color: #f5a623; font-size: 20px;">
+									<?php
+                                    echo str_repeat('★', (int)$review['rating']);
+                                    echo str_repeat('☆', 5 - (int)$review['rating']);
+                                    ?>
+								</div>
+								<p class="m-t-10">
+									<?php echo nl2br(htmlspecialchars($review['comment'])); ?>
+						        </p> 
+								<small class="text-muted">
+									<?php echo date('d M Y', strtotime($review['created_at'])); ?>
+								</small>
+							</div>
+							<?php endforeach; ?>
+						<?php else: ?>
+							<p class="text-muted">
+								No approved reviews yet. Be the first to share your experience!
+						    </p>
+				<?php endif; ?>
+		 </div>
 	</section>
 
 	<!-- Related Products -->
