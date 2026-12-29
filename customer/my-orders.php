@@ -69,8 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_order'])) {
             if (!$customer_order) {
                 throw new Exception("Order not found");
             } elseif (
-                $customer_order['status'] !== 'Pending' &&
-                $customer_order['status'] !== 'Dispatched'
+                $customer_order['status'] !== 'Pending' 
             ) {
                 throw new Exception("Only pending orders can be cancelled.");
             }
@@ -79,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_order'])) {
                 UPDATE orders
                 SET status = 'Cancelled', cancelled_at = NOW()
                 WHERE id = ? AND user_id = ? 
-                AND status IN ('Pending', 'Dispatched')
+                AND status 'Pending'
             ");
             $cancel_stmt->execute([$order_id, $user_id]);
             if ($cancel_stmt->rowCount() !== 1) {
