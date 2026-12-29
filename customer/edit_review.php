@@ -1,15 +1,17 @@
+
 <?php
 session_start();
 require_once '../config/db.php';
-// only logged-in customers can edit reviews
-if (!isset($_SESSION['user-id'])) {
+
+// Only logged-in customers can edit reviews
+if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit();
 }
 
 $user_id = (int)$_SESSION['user_id'];
 
-//Only accept POST requests
+// Only accept POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../frontend/php/index.php");
     exit();
@@ -37,14 +39,16 @@ try {
     $reviews_stmt = $pdo->prepare("
         SELECT id, product_id
         FROM reviews
-        WHERE id= ? AND user_id =?
+        WHERE id = ? AND user_id = ?
     ");
+
     $reviews_stmt->execute([$review_id, $user_id]);
-    $review = $review_stmt->fetch(PDO::FETCH_ASSOC);
+    $review = $reviews_stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$review) {
         die("Review not found or you are not allowed to edit it.");
     }
+
     $product_id = (int)$review['product_id'];
 
     // Update review and send it back for admin approval
@@ -62,8 +66,10 @@ try {
         $review_id,
         $user_id
     ]);
+
     header("Location: product_details.php?id=" . $product_id . "&review_status=updated");
     exit();
+
 } catch (PDOException $e) {
     error_log("Review update error: " . $e->getMessage());
     header("Location: ../frontend/php/index.php");
