@@ -203,10 +203,13 @@ include_once __DIR__ . '/../includes/header.php';
                     <?php echo nl2br(htmlspecialchars($existing_review['comment'])); ?>
                 </p>
 
-                <p>
-                    Status:
-                    <strong><?php echo htmlspecialchars($existing_review['status']); ?></strong>
-                </p>
+                <p class="review-status-line">
+    Status:
+
+    <span class="review-status-badge review-status-<?php echo strtolower($existing_review['status']); ?>">
+        <?php echo htmlspecialchars($existing_review['status']); ?>
+    </span>
+</p>
 
                 <a href="edit_review_form.php?id=<?php echo (int)$existing_review['id']; ?>"
                    class="btn btn-primary m-t-10">

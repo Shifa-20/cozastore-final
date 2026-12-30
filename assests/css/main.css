@@ -3652,3 +3652,40 @@ input.num-product::-webkit-inner-spin-button {
         font-size: 24px;
     }
 }
+/* Review Status Badges */
+
+.customer-reviews-page .review-status-line {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #555;
+}
+
+.customer-reviews-page .review-status-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Pending */
+.customer-reviews-page .review-status-pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+/* Approved */
+.customer-reviews-page .review-status-approved {
+    background: #d4edda;
+    color: #155724;
+}
+
+/* Rejected */
+.customer-reviews-page .review-status-rejected {
+    background: #f8d7da;
+    color: #721c24;
+}
