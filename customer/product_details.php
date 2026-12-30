@@ -560,29 +560,40 @@ include_once __DIR__ . '/../includes/header.php';
 				</div>
 			</div>
 			<!-- Review Submission Messages -->
-			 <?php if (isset($_GET['review_status'])): ?>
-				<?php if ($_GET['review_status'] === 'submitted'): ?>
-					<div class="alert alert-success">
-						Your review has been submitted successfully. It will appear after admin approval.
-				    </div>
-				<?php elseif ($_GET['review_status'] === 'not_eligible'): ?>
-					<div class="alert alert-warning">
-						You can review this product only after it has been dispatched in your order.
-				    </div>
-				<?php elseif ($_GET['review_status'] === 'already_exists'): ?>
-					<div class="alert alert-info">
-						You have already submitted a review for this product.
-				    </div>
-				<?php elseif ($_GET['review_status'] === 'invalid'): ?>
-					<div class="alert alert-danger">
-						Please provide a valid rating and comment.
-				    </div>
-				<?php else: ?>
-					<div class="alert alert-danger">
-						Something went wrong. Please try again.
-				    </div>
-				<?php endif; ?>
-			<?php endif;?>
+<?php if (isset($_GET['review_status'])): ?>
+
+    <?php if ($_GET['review_status'] === 'submitted'): ?>
+        <div class="alert alert-success">
+            Your review has been submitted successfully. It will appear after admin approval.
+        </div>
+
+    <?php elseif ($_GET['review_status'] === 'updated'): ?>
+        <div class="alert alert-success">
+            Your review has been updated successfully and is awaiting admin approval.
+        </div>
+
+    <?php elseif ($_GET['review_status'] === 'not_eligible'): ?>
+        <div class="alert alert-warning">
+            You can review this product only after it has been dispatched in your order.
+        </div>
+
+    <?php elseif ($_GET['review_status'] === 'already_exists'): ?>
+        <div class="alert alert-info">
+            You have already submitted a review for this product.
+        </div>
+
+    <?php elseif ($_GET['review_status'] === 'invalid'): ?>
+        <div class="alert alert-danger">
+            Please provide a valid rating and comment.
+        </div>
+
+    <?php else: ?>
+        <div class="alert alert-danger">
+            Something went wrong. Please try again.
+        </div>
+    <?php endif; ?>
+
+<?php endif; ?>
 
 			<!-- Description Tab -->
 			<div class="bor10 m-t-50 p-t-43 p-b-40">
