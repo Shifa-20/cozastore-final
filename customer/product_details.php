@@ -536,14 +536,26 @@ include_once __DIR__ . '/../includes/header.php';
 							</div>	
 						</form>
 
-						<!-- Wishlist Link -->
-						<div class="flex-w flex-m p-l-100 p-t-40 respon7">
-							<div class="flex-m bor9 p-r-10 m-r-11">
-								<a href="../frontend/php/wishlist.php?product_id=<?php echo $product_id; ?>" class="fs-14 cl3 hov-cl1 trans-04 lh-10 p-lr-5 p-tb-2 tooltip100" data-tooltip="Add to Wishlist">
-									<i class="zmdi zmdi-favorite"></i> Add to Wishlist
-								</a>
-							</div>
-						</div>
+						<!-- Wishlist and Customer Reviews Links -->
+                        <div class="flex-w flex-m p-l-100 p-t-40 respon7">
+
+                            <!-- Wishlist Link -->
+                            <div class="flex-m bor9 p-r-10 m-r-11 m-b-10">
+                                <a href="../frontend/php/wishlist.php?product_id=<?php echo $product_id; ?>"
+                                   class="fs-14 cl3 hov-cl1 trans-04 lh-10 p-lr-5 p-tb-2">
+                                   <i class="zmdi zmdi-favorite"></i> Add to Wishlist
+                                </a>
+                            </div>
+
+                            <!-- Customer Reviews Link -->
+                            <div class="flex-m bor9 p-r-10 m-b-10">
+                                <a href="reviews.php?id=<?php echo $product_id; ?>"
+                                   class="fs-14 cl3 hov-cl1 trans-04 lh-10 p-lr-5 p-tb-2">
+                                   <i class="zmdi zmdi-comment-text"></i> Customer Reviews & Feedback
+                                </a>
+                            </div>
+
+                        </div>
 					</div>
 				</div>
 			</div>
