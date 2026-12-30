@@ -3470,3 +3470,117 @@ input.num-product::-webkit-inner-spin-button {
     text-align: center;
     border-radius: 50%;
 }
+
+/* =====================================
+   CUSTOMER REVIEWS PAGE
+===================================== */
+
+.customer-reviews-page {
+    background-color: #f8f8f8;
+}
+
+/* Product Summary Card */
+.customer-reviews-page .review-product-card {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid #eeeeee;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+
+.customer-reviews-page .review-product-image {
+    width: 100%;
+    max-width: 180px;
+    height: 180px;
+    object-fit: contain;
+    border-radius: 10px;
+    background: #f7f7f7;
+    padding: 10px;
+}
+
+/* Customer Review and Review Form Cards */
+.customer-reviews-page .customer-review-card {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid #eeeeee;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+
+/* Login and Eligibility Messages */
+.customer-reviews-page .review-notice-card {
+    background: #ffffff;
+    padding: 22px 25px;
+    border-left: 4px solid #717fe0;
+    border-radius: 8px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Approved Feedback Cards */
+.customer-reviews-page .feedback-review-card {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #eeeeee;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.customer-reviews-page .feedback-review-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Form Fields */
+.customer-reviews-page .form-control {
+    min-height: 45px;
+    border: 1px solid #dddddd;
+    border-radius: 7px;
+    padding: 10px 14px;
+}
+
+.customer-reviews-page textarea.form-control {
+    min-height: 120px;
+}
+
+.customer-reviews-page .form-control:focus {
+    border-color: #717fe0;
+    box-shadow: 0 0 0 3px rgba(113, 127, 224, 0.12);
+}
+
+/* Buttons */
+.customer-reviews-page .btn {
+    border-radius: 6px;
+    padding: 10px 22px;
+    transition: all 0.2s ease;
+}
+
+.customer-reviews-page .btn-primary {
+    background-color: #717fe0;
+    border-color: #717fe0;
+}
+
+.customer-reviews-page .btn-primary:hover {
+    background-color: #5b68c7;
+    border-color: #5b68c7;
+}
+
+.customer-reviews-page .btn-danger {
+    background-color: #dc3545;
+    border-color: #dc3545;
+}
+
+/* Mobile Layout */
+@media (max-width: 767px) {
+    .customer-reviews-page .review-product-card,
+    .customer-reviews-page .customer-review-card,
+    .customer-reviews-page .feedback-review-card {
+        padding: 18px;
+    }
+
+    .customer-reviews-page .review-product-image {
+        max-width: 150px;
+        height: 150px;
+        margin-bottom: 20px;
+    }
+}

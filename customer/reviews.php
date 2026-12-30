@@ -111,7 +111,7 @@ $review_csrf_token = $_SESSION['review_csrf_token'];
     <link rel="stylesheet" href="../assests/css/main.css">
 </head>
 
-<body class="animsition">
+<body class="animsition customer-reviews-page">
 
 <?php
 $show_cart = true;
@@ -144,7 +144,7 @@ include_once __DIR__ . '/../includes/header.php';
             Customer Reviews & Feedback
         </h3>
 
-        <div class="border rounded p-4 m-b-40">
+        <div class="review-product-card m-b-40">
 
             <h4 class="mtext-105 cl2">
                 <?php echo htmlspecialchars($product['name']); ?>
@@ -156,7 +156,7 @@ include_once __DIR__ . '/../includes/header.php';
                     <img
                         src="../uploads/products/<?php echo rawurlencode(trim($product['image'] ?: 'placeholder.jpg')); ?>"
                         alt="<?php echo htmlspecialchars($product['name']); ?>"
-                        style="width:100%;max-width:180px;object-fit:cover;">
+                        class="review-product-image">
                 </div>
 
                 <div class="col-md-9">
@@ -183,7 +183,7 @@ include_once __DIR__ . '/../includes/header.php';
         <!-- Customer's Own Review -->
         <?php if ($user_id !== null && $existing_review): ?>
 
-            <div class="border rounded p-4 m-b-40">
+            <div class="customer-review-card m-b-40">
 
                 <h4 class="mtext-105 cl2 p-b-15">Your Review</h4>
 
@@ -234,7 +234,7 @@ include_once __DIR__ . '/../includes/header.php';
         <?php elseif ($user_id !== null && $can_review): ?>
 
             <!-- Submit Review -->
-            <div class="border rounded p-4 m-b-40">
+            <div class="customer-review-card m-b-40">
 
                 <h4 class="mtext-105 cl2 p-b-20">Write Your Review</h4>
 
@@ -279,7 +279,7 @@ include_once __DIR__ . '/../includes/header.php';
 
         <?php elseif ($user_id === null): ?>
 
-            <div class="border rounded p-4 m-b-40">
+            <div class="review-notice-card m-b-40">
                 <p>
                     Please <a href="login.php">login</a> to write a review.
                 </p>
@@ -287,7 +287,7 @@ include_once __DIR__ . '/../includes/header.php';
 
         <?php else: ?>
 
-            <div class="border rounded p-4 m-b-40">
+            <div class="review-notice-card m-b-40">
                 <p>
                     Only customers with a dispatched order containing this product
                     can submit a review.
@@ -305,7 +305,7 @@ include_once __DIR__ . '/../includes/header.php';
 
             <?php foreach ($approved_reviews as $review): ?>
 
-                <div class="border rounded p-4 m-b-20">
+                <div class="feedback-review-cart m-b-20">
 
                     <h5 class="mtext-102 cl2">
                         <?php echo htmlspecialchars($review['customer_name']); ?>
