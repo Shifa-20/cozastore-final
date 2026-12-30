@@ -3584,3 +3584,71 @@ input.num-product::-webkit-inner-spin-button {
         margin-bottom: 20px;
     }
 }
+
+/* =====================================
+   PRODUCT DETAILS - REVIEW SUMMARY
+===================================== */
+
+.product-details-page .product-review-summary {
+    padding-top: 60px;
+    padding-bottom: 60px;
+}
+
+.product-details-page .review-rating-card {
+    background: #ffffff;
+    border: 1px solid #eeeeee;
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+
+.product-details-page .review-average-rating {
+    font-size: 36px;
+    font-weight: 700;
+    color: #222222;
+    margin-bottom: 10px;
+}
+
+.product-details-page .review-summary-stars {
+    color: #f5a623;
+    font-size: 28px;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+}
+
+.product-details-page .review-rating-card p {
+    color: #777777;
+    margin-bottom: 0;
+    font-size: 14px;
+}
+
+.product-details-page .review-summary-button {
+    display: inline-block;
+    background: #717fe0;
+    color: #ffffff;
+    border: 1px solid #717fe0;
+    border-radius: 6px;
+    padding: 12px 25px;
+    transition: all 0.3s ease;
+}
+
+.product-details-page .review-summary-button:hover {
+    background: #5b68c7;
+    border-color: #5b68c7;
+    color: #ffffff;
+}
+
+@media (max-width: 767px) {
+    .product-details-page .review-rating-card {
+        padding: 22px;
+    }
+
+    .product-details-page .review-average-rating {
+        font-size: 30px;
+    }
+
+    .product-details-page .review-summary-stars {
+        font-size: 24px;
+    }
+}

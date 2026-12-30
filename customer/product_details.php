@@ -303,7 +303,7 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 
 </head>
 
-<body class="animsition">
+<body class="animsition product-details-page">
 
     <!-- Common Header -->
     <?php
@@ -895,20 +895,20 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
         </div>
 
         <!-- Product Reviews Summary -->
-        <div class="container p-t-50 p-b-50">
+        <div class="container p-t-50 p-b-50 product-review-summary">
 
             <h3 class="ltext-106 cl15 p-b-20">
                 Customer Reviews
             </h3>
 
             <!-- Average Rating -->
-            <div class="p-b-30">
+            <div class="review-rating-card">
 
-                <h4>
-                    <?php echo number_format($average_rating, 1); ?> / 5
-                </h4>
+                <h4 class="review-average-rating">
+    <?php echo number_format($average_rating, 1); ?> / 5
+</h4>
 
-                <div style="color: #f5a623; font-size: 24px;">
+                <div class="review-summary-stars">
 
                     <?php
                     echo str_repeat('★', (int)round($average_rating));
@@ -924,11 +924,9 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
             </div>
 
             <a href="reviews.php?id=<?php echo $product_id; ?>"
-               class="btn btn-primary">
-
-                View Customer Reviews &amp; Feedback
-
-            </a>
+   class="btn btn-primary review-summary-button">
+    View Customer Reviews &amp; Feedback
+</a>
 
         </div>
 
