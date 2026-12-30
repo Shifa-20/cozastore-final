@@ -1,38 +1,17 @@
 <?php
 session_start();
 require_once '../config/db.php';
-// Generate CSRF token for review forms
-if (empty($_SESSION['review_csrf_token'])) {
-    $_SESSION['review_csrf_token'] = bin2hex(random_bytes(32));
-}
 
-$review_csrf_token = $_SESSION['review_csrf_token'];
+// Validate product ID from URL
+$product_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+
+if ($product_id <= 0) {
+    header("Location: ../frontend/php/index.php");
+    exit;
+}
 
 $user_id = $_SESSION['user_id'] ?? null;
-if ($user_id !== null) {
-	$purchase_stmt = $pdo->prepare("
-	    SELECT COUNT(*)
-		FROM orders o
-		JOIN order_items oi ON o.id = oi.order_id
-		WHERE o.user_id = ?
-		    AND oi.product_id = ?
-			AND o.status = 'Dispatched'
-	");
-	$purchase_stmt->execute([$user_id, $product_id ?? (int)($_GET['id'] ?? 0)]);
-	$can_review = (int)$purchase_stmt->fetchColumn() > 0;
 
-	// Check whether the customer has already submitted a review
-	$existing_review_stmt = $pdo->prepare("
-	    SELECT id, rating, comment, status
-		FROM reviews
-		WHERE user_id = ? AND product_id = ?
-	");
-	$existing_review_stmt->execute([
-		$user_id,
-		(int)($_GET['id'] ?? 0)
-	]);
-	$existing_review = $existing_review_stmt->fetch(PDO::FETCH_ASSOC);
-}
 // Get existing quantity of this product from cart
 $existing_quantity = 1;
 
@@ -41,35 +20,35 @@ if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
 
         $cart_product_id = (int)($cart_item['product_id'] ?? 0);
 
-        if ($cart_product_id === (int)($_GET['id'] ?? 0)) {
+        if ($cart_product_id === $product_id) {
             $existing_quantity = (int)($cart_item['quantity'] ?? 1);
             break;
         }
     }
 }
-// Validate product ID from URL
-$product_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-if ($product_id <= 0) {
-    header("Location: ../frontend/php/index.php");
-    exit;
-}
 
 // Handle Add to Cart POST submission on this page
 $cart_added_msg = '';
 $cart_error_msg = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
-    $qty = isset($_POST['num-product']) 
-	    ? max(1, (int)$_POST['num-product']) : 1;
-    $size = isset($_POST['size']) 
-	    ? trim($_POST['size']) : 'M';
-    $color = isset($_POST['color']) 
-	    ? trim($_POST['color']) : 'Default';
+
+    $qty = isset($_POST['num-product'])
+        ? max(1, (int)$_POST['num-product']) : 1;
+
+    $size = isset($_POST['size'])
+        ? trim($_POST['size']) : 'M';
+
+    $color = isset($_POST['color'])
+        ? trim($_POST['color']) : 'Default';
+
     // Get current stock from database
-	$stock_stmt = $pdo->prepare("
-	    SELECT name, stock_quantity
-		FROM products
-		WHERE id = ? AND status = 1
-	");
+    $stock_stmt = $pdo->prepare("
+        SELECT name, stock_quantity
+        FROM products
+        WHERE id = ? AND status = 1
+    ");
+
     $stock_stmt->execute([$product_id]);
     $stock_product = $stock_stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -85,12 +64,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
         $other_quantity = 0;
 
         if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
+
             foreach ($_SESSION['cart'] as $item) {
 
-                if ((int)$item['product_id'] === $product_id &&
-                    (($item['size'] ?? '') !== $size ||
-                     ($item['color'] ?? '') !== $color)) {
-
+                if (
+                    (int)$item['product_id'] === $product_id &&
+                    (
+                        ($item['size'] ?? '') !== $size ||
+                        ($item['color'] ?? '') !== $color
+                    )
+                ) {
                     $other_quantity += (int)$item['quantity'];
                 }
             }
@@ -102,7 +85,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
 
         } elseif ($qty + $other_quantity > $available_stock) {
 
-            $cart_error_msg = "Only " . max(0, $available_stock - $other_quantity) .
+            $cart_error_msg = "Only " .
+                max(0, $available_stock - $other_quantity) .
                 " units are available.";
 
         } else {
@@ -115,9 +99,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
 
             foreach ($_SESSION['cart'] as &$cart_item) {
 
-                if ((int)$cart_item['product_id'] === $product_id &&
+                if (
+                    (int)$cart_item['product_id'] === $product_id &&
                     $cart_item['size'] === $size &&
-                    $cart_item['color'] === $color) {
+                    $cart_item['color'] === $color
+                ) {
 
                     $cart_item['quantity'] = $qty;
                     $found = true;
@@ -128,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
             unset($cart_item);
 
             if (!$found) {
+
                 $_SESSION['cart'][] = [
                     'product_id' => $product_id,
                     'quantity' => $qty,
@@ -144,11 +131,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
 
 // Fetch main product details
 $product = false;
+
 try {
-    $stmt = $pdo->prepare("SELECT * FROM products WHERE id = :id AND status = 1 LIMIT 1");
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM products
+        WHERE id = :id AND status = 1
+        LIMIT 1
+    ");
+
     $stmt->execute([':id' => $product_id]);
     $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
 } catch (PDOException $e) {
+
     $product = false;
 }
 
@@ -157,780 +154,992 @@ if (!$product) {
     exit;
 }
 
-// Fetch approved reviews for this product
-$reviews_stmt = $pdo->prepare("
-    SELECT
-        r.rating,
-        r.comment,
-        r.created_at,
-        CONCAT(u.first_name, ' ', u.last_name) AS name
-    FROM reviews r
-    JOIN users u ON r.user_id = u.id
-    WHERE r.product_id = ?
-      AND r.status = 'Approved'
-    ORDER BY r.created_at DESC
-");
-
-$reviews_stmt->execute([$product_id]);
-$approved_reviews = $reviews_stmt->fetchAll(PDO::FETCH_ASSOC);
-
 // Calculate average rating and total approved reviews
 $rating_stmt = $pdo->prepare("
     SELECT
-	    AVG(rating) AS average_rating,
-		COUNT(*) AS total_reviews
-	FROM reviews
-	WHERE product_id = ?
-	    AND status = 'Approved'
+        AVG(rating) AS average_rating,
+        COUNT(*) AS total_reviews
+    FROM reviews
+    WHERE product_id = ?
+      AND status = 'Approved'
 ");
+
 $rating_stmt->execute([$product_id]);
+
 $rating_summary = $rating_stmt->fetch(PDO::FETCH_ASSOC);
+
 $average_rating = (float)($rating_summary['average_rating'] ?? 0);
 $total_reviews = (int)($rating_summary['total_reviews'] ?? 0);
 
 // Prepare product images array
 $product_images = [];
+
 if (!empty($product['all_images'])) {
+
     foreach (explode(',', $product['all_images']) as $img) {
+
         $trimmed = trim($img);
+
         if ($trimmed !== '') {
             $product_images[] = $trimmed;
         }
     }
 }
+
 if (empty($product_images)) {
-    $product_images[] = !empty($product['image']) ? trim($product['image']) : 'placeholder.jpg';
+
+    $product_images[] = !empty($product['image'])
+        ? trim($product['image'])
+        : 'placeholder.jpg';
 }
 
 // Fetch related products in the same category
 $related_products = [];
+
 try {
-    $rel_stmt = $pdo->prepare("SELECT * FROM products WHERE status = 1 AND id != :id AND LOWER(category) = LOWER(:category) ORDER BY id DESC LIMIT 4");
+
+    $rel_stmt = $pdo->prepare("
+        SELECT *
+        FROM products
+        WHERE status = 1
+          AND id != :id
+          AND LOWER(category) = LOWER(:category)
+        ORDER BY id DESC
+        LIMIT 4
+    ");
+
     $rel_stmt->execute([
-        ':id'       => $product_id,
+        ':id' => $product_id,
         ':category' => $product['category']
     ]);
+
     $related_products = $rel_stmt->fetchAll(PDO::FETCH_ASSOC);
+
 } catch (PDOException $e) {
+
     $related_products = [];
 }
 
 // Live wishlist counter
 $wishlist_count = 0;
-if($user_id !== null){
-try {
-    $count_stmt = $pdo->prepare("
-        SELECT COUNT(*) 
-        FROM wishlist w
-        JOIN products p ON w.product_id = p.id
-        WHERE w.user_id = :user_id AND p.status = 1
-    ");
-    $count_stmt->execute([':user_id' => $user_id]);
-    $wishlist_count = (int)$count_stmt->fetchColumn();
-} catch (PDOException $e) {
-    $wishlist_count = 0;
-}
+
+if ($user_id !== null) {
+
+    try {
+
+        $count_stmt = $pdo->prepare("
+            SELECT COUNT(*)
+            FROM wishlist w
+            JOIN products p ON w.product_id = p.id
+            WHERE w.user_id = :user_id
+              AND p.status = 1
+        ");
+
+        $count_stmt->execute([':user_id' => $user_id]);
+
+        $wishlist_count = (int)$count_stmt->fetchColumn();
+
+    } catch (PDOException $e) {
+
+        $wishlist_count = 0;
+    }
 }
 
 // Live cart counter
 $cart_count = 0;
+
 if (isset($_SESSION['cart']) && is_array($_SESSION['cart'])) {
+
     foreach ($_SESSION['cart'] as $item) {
-        $cart_count += isset($item['quantity']) ? (int)$item['quantity'] : 1;
+
+        $cart_count += isset($item['quantity'])
+            ? (int)$item['quantity']
+            : 1;
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-	<title><?php echo htmlspecialchars($product['name']); ?> - Product Details</title>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-<!--===============================================================================================-->	
-	<link rel="icon" type="image/png" href="../assests/images/icons/favicon.png"/>
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/bootstrap/css/bootstrap.min.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/fonts/font-awesome-4.7.0/css/font-awesome.min.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/fonts/iconic/css/material-design-iconic-font.min.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/fonts/linearicons-v1.0.0/icon-font.min.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/animate/animate.css">
-<!--===============================================================================================-->	
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/css-hamburgers/hamburgers.min.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/animsition/css/animsition.min.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/select2/select2.min.css">
-<!--===============================================================================================-->	
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/daterangepicker/daterangepicker.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/slick/slick.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/MagnificPopup/magnific-popup.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/vendor/perfect-scrollbar/perfect-scrollbar.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="../assests/css/util.css">
-	<link rel="stylesheet" type="text/css" href="../assests/css/main.css">
-<!--===============================================================================================-->
+
+    <title>
+        <?php echo htmlspecialchars($product['name']); ?> - Product Details
+    </title>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="icon" type="image/png" href="../assests/images/icons/favicon.png"/>
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/bootstrap/css/bootstrap.min.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/fonts/font-awesome-4.7.0/css/font-awesome.min.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/fonts/iconic/css/material-design-iconic-font.min.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/fonts/linearicons-v1.0.0/icon-font.min.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/animate/animate.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/css-hamburgers/hamburgers.min.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/animsition/css/animsition.min.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/select2/select2.min.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/daterangepicker/daterangepicker.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/slick/slick.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/MagnificPopup/magnific-popup.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/vendor/perfect-scrollbar/perfect-scrollbar.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/css/util.css">
+
+    <link rel="stylesheet" type="text/css" href="../assests/css/main.css">
+
 </head>
+
 <body class="animsition">
-	
-	<!-- Common Header -->
-<?php
-$show_cart = true;
-$show_wishlist = true;
-$show_notifications = true;
 
-include_once __DIR__ . '/../includes/header.php';
-?>
+    <!-- Common Header -->
+    <?php
+    $show_cart = true;
+    $show_wishlist = true;
+    $show_notifications = true;
 
-	<!-- Cart Sidebar -->
-	<div class="wrap-header-cart js-panel-cart">
-		<div class="s-full js-hide-cart"></div>
-		<div class="header-cart flex-col-l p-l-65 p-r-25">
-			<div class="header-cart-title flex-w flex-sb-m p-b-8">
-				<span class="mtext-103 cl2">Your Cart</span>
-				<div class="fs-35 lh-10 cl2 p-lr-5 pointer hov-cl1 trans-04 js-hide-cart">
-					<i class="zmdi zmdi-close"></i>
-				</div>
-			</div>
-			<div class="header-cart-content flex-w js-pscroll">
-				<ul class="header-cart-wrapitem w-full">
-					<?php 
-					$total_price = 0;
-					if (isset($_SESSION['cart']) && !empty($_SESSION['cart'])): 
-						foreach ($_SESSION['cart'] as $cart_item):
-							try {
-								$c_stmt = $pdo->prepare("SELECT name, price, image FROM products WHERE id = :id");
-								$c_stmt->execute([':id' => $cart_item['product_id']]);
-								$db_prod = $c_stmt->fetch(PDO::FETCH_ASSOC);
-							} catch (Exception $e) {
-								$db_prod = false;
-							}
+    include_once __DIR__ . '/../includes/header.php';
+    ?>
 
-							if ($db_prod):
-								$subtotal = $db_prod['price'] * $cart_item['quantity'];
-								$total_price += $subtotal;
-								$imgFile = !empty($db_prod['image']) ? $db_prod['image'] : 'placeholder.jpg';
-					?>
-						<li class="header-cart-item flex-w flex-t m-b-12">
-							<div class="header-cart-item-img">
-								<img src="../uploads/products/<?php echo rawurlencode(trim($imgFile)); ?>" alt="Product Image">
-							</div>
-							<div class="header-cart-item-txt p-t-8">
-								<a href="product_details.php?id=<?php echo intval($cart_item['product_id']); ?>" class="header-cart-item-name m-b-18 hov-cl1 trans-04">
-									<?php echo htmlspecialchars($db_prod['name']); ?>
-								</a>
-								<span class="header-cart-item-info">
-									<?php echo $cart_item['quantity']; ?> x $<?php echo number_format($db_prod['price'], 2); ?>
-								</span>
-							</div>
-						</li>
-					<?php 
-							endif;
-						endforeach; 
-					else: 
-					?>
-						<li class="text-center p-t-20 p-b-20 text-muted">Your cart is currently empty.</li>
-					<?php endif; ?>
-				</ul>
+    <!-- Cart Sidebar -->
+    <div class="wrap-header-cart js-panel-cart">
 
-				<div class="w-full">
-					<div class="header-cart-total w-full p-tb-40">
-						Total: $<?php echo number_format($total_price, 2); ?>
-					</div>
-					<div class="header-cart-buttons flex-w w-full">
-						<a href="../frontend/php/shoping-cart.php" class="flex-c-m stext-101 cl0 size-107 bg3 bor2 hov-btn3 p-lr-15 trans-04 m-r-8 m-b-10">
-							View Cart
-						</a>
-						<a href="../frontend/php/shoping-cart.php" class="flex-c-m stext-101 cl0 size-107 bg3 bor2 hov-btn3 p-lr-15 trans-04 m-b-10">
-							Check Out
-						</a>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
+        <div class="s-full js-hide-cart"></div>
 
-	<!-- Breadcrumb -->
-	<div class="container">
-		<div class="bread-crumb flex-w p-l-25 p-r-15 p-t-30 p-lr-0-lg">
-			<a href="../frontend/php/index.php" class="stext-109 cl8 hov-cl1 trans-04">
-				Home
-				<i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
-			</a>
+        <div class="header-cart flex-col-l p-l-65 p-r-25">
 
-			<a href="../frontend/php/index.php?category=<?php echo urlencode(strtolower($product['category'])); ?>" class="stext-109 cl8 hov-cl1 trans-04">
-				<?php echo htmlspecialchars(ucfirst($product['category'])); ?>
-				<i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
-			</a>
+            <div class="header-cart-title flex-w flex-sb-m p-b-8">
 
-			<span class="stext-109 cl4">
-				<?php echo htmlspecialchars($product['name']); ?>
-			</span>
-		</div>
-	</div>
+                <span class="mtext-103 cl2">Your Cart</span>
 
-	<!-- Product Detail -->
-	<section class="sec-product-detail bg0 p-t-65 p-b-60">
-		<div class="container">
-			<?php if (!empty($cart_added_msg)): ?>
-				<div class="alert alert-success alert-dismissible fade show" role="alert">
-					<strong>Success!</strong> <?php echo htmlspecialchars($cart_added_msg); ?>
-					<a href="../frontend/php/shoping-cart.php" class="alert-link ml-2">View Cart</a>
-				</div>
-			<?php endif; ?>
-			<?php if (!empty($cart_error_msg)): ?>
-				<div class="alert alert-danger" role="alert">
-					<?php echo htmlspecialchars($cart_error_msg); ?>
-				</div>
-			<?php endif; ?>
+                <div class="fs-35 lh-10 cl2 p-lr-5 pointer hov-cl1 trans-04 js-hide-cart">
+                    <i class="zmdi zmdi-close"></i>
+                </div>
 
-			<div class="row">
-				<div class="col-md-6 col-lg-7 p-b-30">
-					<div class="p-l-25 p-r-30 p-lr-0-lg">
-						<div class="wrap-slick3 flex-sb flex-w">
-							<div class="wrap-slick3-dots"></div>
-							<div class="wrap-slick3-arrows flex-sb-m flex-w"></div>
+            </div>
 
-							<div class="slick3 gallery-lb">
-								<?php foreach ($product_images as $img): ?>
-									<?php $encoded_img = '../uploads/products/' . rawurlencode($img); ?>
-									<div class="item-slick3" data-thumb="<?php echo $encoded_img; ?>">
-										<div class="wrap-pic-w pos-relative">
-											<img src="<?php echo $encoded_img; ?>" alt="<?php echo htmlspecialchars($product['name']); ?>" style="max-height: 550px; object-fit: cover;">
+            <div class="header-cart-content flex-w js-pscroll">
 
-											<a class="flex-c-m size-108 how-pos1 bor0 fs-16 cl10 bg0 hov-btn3 trans-04" href="<?php echo $encoded_img; ?>">
-												<i class="fa fa-expand"></i>
-											</a>
-										</div>
-									</div>
-								<?php endforeach; ?>
-							</div>
-						</div>
-					</div>
-				</div>
-					
-				<div class="col-md-6 col-lg-5 p-b-30">
-					<div class="p-r-50 p-t-5 p-lr-0-lg">
-						<h4 class="mtext-105 cl2 js-name-detail p-b-14">
-							<?php echo htmlspecialchars($product['name']); ?>
-						</h4>
+                <ul class="header-cart-wrapitem w-full">
 
-						<!-- Single Product Price -->
-                        <div class="p-t-15">
-                           <span class="stext-102 cl3">Price:</span>
-                           <h4 class="mtext-106 cl2">
-                               $<?php echo number_format((float)$product['price'], 2); ?>
-                           </h4>
+                    <?php
+                    $total_price = 0;
+
+                    if (isset($_SESSION['cart']) && !empty($_SESSION['cart'])):
+
+                        foreach ($_SESSION['cart'] as $cart_item):
+
+                            try {
+
+                                $c_stmt = $pdo->prepare("
+                                    SELECT name, price, image
+                                    FROM products
+                                    WHERE id = :id
+                                ");
+
+                                $c_stmt->execute([
+                                    ':id' => $cart_item['product_id']
+                                ]);
+
+                                $db_prod = $c_stmt->fetch(PDO::FETCH_ASSOC);
+
+                            } catch (Exception $e) {
+
+                                $db_prod = false;
+                            }
+
+                            if ($db_prod):
+
+                                $subtotal = $db_prod['price'] * $cart_item['quantity'];
+
+                                $total_price += $subtotal;
+
+                                $imgFile = !empty($db_prod['image'])
+                                    ? $db_prod['image']
+                                    : 'placeholder.jpg';
+                    ?>
+
+                    <li class="header-cart-item flex-w flex-t m-b-12">
+
+                        <div class="header-cart-item-img">
+                            <img src="../uploads/products/<?php echo rawurlencode(trim($imgFile)); ?>" alt="Product Image">
                         </div>
-						<!-- Product Stock Availability -->
-						 <div class="p-t-15">
-							<span class="stext-102 cl3">Availability</span>
 
-							<?php
-							  $stock_quantity = (int)$product['stock_quantity'];
-							  $low_stock_threshold = (int)$product['low_stock_threshold'];
-							?>
+                        <div class="header-cart-item-txt p-t-8">
 
-							<?php if ($stock_quantity <= 0): ?>
-								<p class="text-danger font-weight-bold">
-									Out of Stock 
-							    </p>
-							<?php elseif ($stock_quantity <= $low_stock_threshold): ?>
-								<p class="text-warning font-weight-bold">
-									Only <?php echo $stock_quantity; ?> left! Hurry up.
-							    </p>
-							<?php else: ?>
-								<p class="text-success font-weight-bold">
-									In Stock - <?php echo $stock_quantity; ?> available
-							    </p>
-							<?php endif; ?>
-						 </div>
-                                
+                            <a href="product_details.php?id=<?php echo intval($cart_item['product_id']); ?>"
+                               class="header-cart-item-name m-b-18 hov-cl1 trans-04">
+
+                                <?php echo htmlspecialchars($db_prod['name']); ?>
+
+                            </a>
+
+                            <span class="header-cart-item-info">
+
+                                <?php echo $cart_item['quantity']; ?>
+                                x $<?php echo number_format($db_prod['price'], 2); ?>
+
+                            </span>
+
+                        </div>
+
+                    </li>
+
+                    <?php
+                            endif;
+
+                        endforeach;
+
+                    else:
+                    ?>
+
+                    <li class="text-center p-t-20 p-b-20 text-muted">
+                        Your cart is currently empty.
+                    </li>
+
+                    <?php endif; ?>
+
+                </ul>
+
+                <div class="w-full">
+
+                    <div class="header-cart-total w-full p-tb-40">
+                        Total: $<?php echo number_format($total_price, 2); ?>
+                    </div>
+
+                    <div class="header-cart-buttons flex-w w-full">
+
+                        <a href="../frontend/php/shoping-cart.php"
+                           class="flex-c-m stext-101 cl0 size-107 bg3 bor2 hov-btn3 p-lr-15 trans-04 m-r-8 m-b-10">
+
+                            View Cart
+
+                        </a>
+
+                        <a href="../frontend/php/shoping-cart.php"
+                           class="flex-c-m stext-101 cl0 size-107 bg3 bor2 hov-btn3 p-lr-15 trans-04 m-b-10">
+
+                            Check Out
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Breadcrumb -->
+    <div class="container">
+
+        <div class="bread-crumb flex-w p-l-25 p-r-15 p-t-30 p-lr-0-lg">
+
+            <a href="../frontend/php/index.php" class="stext-109 cl8 hov-cl1 trans-04">
+
+                Home
+
+                <i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
+
+            </a>
+
+            <a href="../frontend/php/index.php?category=<?php echo urlencode(strtolower($product['category'])); ?>"
+               class="stext-109 cl8 hov-cl1 trans-04">
+
+                <?php echo htmlspecialchars(ucfirst($product['category'])); ?>
+
+                <i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
+
+            </a>
+
+            <span class="stext-109 cl4">
+                <?php echo htmlspecialchars($product['name']); ?>
+            </span>
+
+        </div>
+
+    </div>
+
+    <!-- Product Detail -->
+    <section class="sec-product-detail bg0 p-t-65 p-b-60">
+
+        <div class="container">
+
+            <?php if (!empty($cart_added_msg)): ?>
+
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+
+                    <strong>Success!</strong>
+                    <?php echo htmlspecialchars($cart_added_msg); ?>
+
+                    <a href="../frontend/php/shoping-cart.php" class="alert-link ml-2">
+                        View Cart
+                    </a>
+
+                </div>
+
+            <?php endif; ?>
+
+            <?php if (!empty($cart_error_msg)): ?>
+
+                <div class="alert alert-danger" role="alert">
+                    <?php echo htmlspecialchars($cart_error_msg); ?>
+                </div>
+
+            <?php endif; ?>
+
+            <div class="row">
+
+                <div class="col-md-6 col-lg-7 p-b-30">
+
+                    <div class="p-l-25 p-r-30 p-lr-0-lg">
+
+                        <div class="wrap-slick3 flex-sb flex-w">
+
+                            <div class="wrap-slick3-dots"></div>
+
+                            <div class="wrap-slick3-arrows flex-sb-m flex-w"></div>
+
+                            <div class="slick3 gallery-lb">
+
+                                <?php foreach ($product_images as $img): ?>
+
+                                    <?php
+                                    $encoded_img = '../uploads/products/' . rawurlencode($img);
+                                    ?>
+
+                                    <div class="item-slick3" data-thumb="<?php echo $encoded_img; ?>">
+
+                                        <div class="wrap-pic-w pos-relative">
+
+                                            <img src="<?php echo $encoded_img; ?>"
+                                                 alt="<?php echo htmlspecialchars($product['name']); ?>"
+                                                 style="max-height: 550px; object-fit: cover;">
+
+                                            <a class="flex-c-m size-108 how-pos1 bor0 fs-16 cl10 bg0 hov-btn3 trans-04"
+                                               href="<?php echo $encoded_img; ?>">
+
+                                                <i class="fa fa-expand"></i>
+
+                                            </a>
+
+                                        </div>
+
+                                    </div>
+
+                                <?php endforeach; ?>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-6 col-lg-5 p-b-30">
+
+                    <div class="p-r-50 p-t-5 p-lr-0-lg">
+
+                        <h4 class="mtext-105 cl2 js-name-detail p-b-14">
+
+                            <?php echo htmlspecialchars($product['name']); ?>
+
+                        </h4>
+
+                        <!-- Single Product Price -->
+                        <div class="p-t-15">
+
+                            <span class="stext-102 cl3">Price:</span>
+
+                            <h4 class="mtext-106 cl2">
+
+                                $<?php echo number_format((float)$product['price'], 2); ?>
+
+                            </h4>
+
+                        </div>
+
+                        <!-- Product Stock Availability -->
+                        <div class="p-t-15">
+
+                            <span class="stext-102 cl3">Availability</span>
+
+                            <?php
+                            $stock_quantity = (int)$product['stock_quantity'];
+                            $low_stock_threshold = (int)$product['low_stock_threshold'];
+                            ?>
+
+                            <?php if ($stock_quantity <= 0): ?>
+
+                                <p class="text-danger font-weight-bold">
+                                    Out of Stock
+                                </p>
+
+                            <?php elseif ($stock_quantity <= $low_stock_threshold): ?>
+
+                                <p class="text-warning font-weight-bold">
+                                    Only <?php echo $stock_quantity; ?> left! Hurry up.
+                                </p>
+
+                            <?php else: ?>
+
+                                <p class="text-success font-weight-bold">
+                                    In Stock - <?php echo $stock_quantity; ?> available
+                                </p>
+
+                            <?php endif; ?>
+
+                        </div>
 
                         <!-- Total Amount Based on Quantity -->
                         <div class="p-t-15">
-                           <span class="stext-102 cl3">Total Amount:</span>
-                           <h4 class="mtext-106 cl2" id="product-total">
-                               $<?php echo number_format((float)$product['price'] * $existing_quantity, 2); ?>
-                           </h4>
+
+                            <span class="stext-102 cl3">Total Amount:</span>
+
+                            <h4 class="mtext-106 cl2" id="product-total">
+
+                                $<?php echo number_format((float)$product['price'] * $existing_quantity, 2); ?>
+
+                            </h4>
+
                         </div>
 
-						<p class="stext-102 cl3 p-t-23">
-							<?php echo !empty($product['description']) ? nl2br(htmlspecialchars($product['description'])) : 'High-quality apparel crafted for everyday comfort and timeless style.'; ?>
-						</p>
-						
-						<!-- Options & Add to Cart Form -->
-						<form method="POST" action="product_details.php?id=<?php echo $product_id; ?>" class="p-t-33">
-							<div class="flex-w flex-r-m p-b-10">
-								<div class="size-203 flex-c-m respon6">
-									Size
-								</div>
+                        <p class="stext-102 cl3 p-t-23">
 
-								<div class="size-204 respon6-next">
-									<div class="rs1-select2 bor8 bg0">
-										<select class="js-select2" name="size">
-											<option value="S">Size S</option>
-											<option value="M" selected>Size M</option>
-											<option value="L">Size L</option>
-											<option value="XL">Size XL</option>
-										</select>
-										<div class="dropDownSelect2"></div>
-									</div>
-								</div>
-							</div>
+                            <?php
+                            echo !empty($product['description'])
+                                ? nl2br(htmlspecialchars($product['description']))
+                                : 'High-quality apparel crafted for everyday comfort and timeless style.';
+                            ?>
 
-							<div class="flex-w flex-r-m p-b-10">
-								<div class="size-203 flex-c-m respon6">
-									Color
-								</div>
+                        </p>
 
-								<div class="size-204 respon6-next">
-									<div class="rs1-select2 bor8 bg0">
-										<select class="js-select2" name="color">
-											<?php if (!empty($product['color'])): ?>
-												<option value="<?php echo htmlspecialchars($product['color']); ?>" selected><?php echo htmlspecialchars(ucfirst($product['color'])); ?></option>
-											<?php endif; ?>
-											<option value="Black">Black</option>
-											<option value="Blue">Blue</option>
-											<option value="White">White</option>
-											<option value="Grey">Grey</option>
-										</select>
-										<div class="dropDownSelect2"></div>
-									</div>
-								</div>
-							</div>
+                        <!-- Options & Add to Cart Form -->
+                        <form method="POST"
+                              action="product_details.php?id=<?php echo $product_id; ?>"
+                              class="p-t-33">
 
-							<div class="flex-w flex-r-m p-b-10">
-								<div class="size-204 flex-w flex-m respon6-next">
-									<div class="wrap-num-product flex-w m-r-20 m-tb-10">
-										<div class="btn-num-product-down cl8 hov-btn3 trans-04 flex-c-m">
-											<i class="fs-16 zmdi zmdi-minus"></i>
-										</div>
+                            <div class="flex-w flex-r-m p-b-10">
 
-										<input class="mtext-104 cl3 txt-center num-product"
+                                <div class="size-203 flex-c-m respon6">
+                                    Size
+                                </div>
+
+                                <div class="size-204 respon6-next">
+
+                                    <div class="rs1-select2 bor8 bg0">
+
+                                        <select class="js-select2" name="size">
+
+                                            <option value="S">Size S</option>
+                                            <option value="M" selected>Size M</option>
+                                            <option value="L">Size L</option>
+                                            <option value="XL">Size XL</option>
+
+                                        </select>
+
+                                        <div class="dropDownSelect2"></div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="flex-w flex-r-m p-b-10">
+
+                                <div class="size-203 flex-c-m respon6">
+                                    Color
+                                </div>
+
+                                <div class="size-204 respon6-next">
+
+                                    <div class="rs1-select2 bor8 bg0">
+
+                                        <select class="js-select2" name="color">
+
+                                            <?php if (!empty($product['color'])): ?>
+
+                                                <option value="<?php echo htmlspecialchars($product['color']); ?>" selected>
+
+                                                    <?php echo htmlspecialchars(ucfirst($product['color'])); ?>
+
+                                                </option>
+
+                                            <?php endif; ?>
+
+                                            <option value="Black">Black</option>
+                                            <option value="Blue">Blue</option>
+                                            <option value="White">White</option>
+                                            <option value="Grey">Grey</option>
+
+                                        </select>
+
+                                        <div class="dropDownSelect2"></div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="flex-w flex-r-m p-b-10">
+
+                                <div class="size-204 flex-w flex-m respon6-next">
+
+                                    <div class="wrap-num-product flex-w m-r-20 m-tb-10">
+
+                                        <div class="btn-num-product-down cl8 hov-btn3 trans-04 flex-c-m">
+                                            <i class="fs-16 zmdi zmdi-minus"></i>
+                                        </div>
+
+                                        <input class="mtext-104 cl3 txt-center num-product"
                                                type="number"
                                                name="num-product"
                                                value="<?php echo min($existing_quantity, max(1, $stock_quantity)); ?>"
                                                min="1"
-											   max="<?php echo $stock_quantity; ?>"
-											   <?php echo $stock_quantity <= 0 ? 'disabled' : ''; ?>>
+                                               max="<?php echo $stock_quantity; ?>"
+                                               <?php echo $stock_quantity <= 0 ? 'disabled' : ''; ?>>
 
-										<div class="btn-num-product-up cl8 hov-btn3 trans-04 flex-c-m">
-											<i class="fs-16 zmdi zmdi-plus"></i>
-										</div>
-									</div>
+                                        <div class="btn-num-product-up cl8 hov-btn3 trans-04 flex-c-m">
+                                            <i class="fs-16 zmdi zmdi-plus"></i>
+                                        </div>
 
-									<button type="submit" 
-									        name="add_to_cart" 
-											class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04"
-											<?php echo $stock_quantity <= 0 ? 'disabled' : ''; ?>>
-										<?php echo $stock_quantity <= 0 ? 'Out of Stock' : 'Add to Cart'; ?>
-									</button>
-								</div>
-							</div>	
-						</form>
+                                    </div>
 
-						<!-- Wishlist and Customer Reviews Links -->
-                        <div class="flex-w flex-m p-l-100 p-t-40 respon7">
+                                    <button type="submit"
+                                            name="add_to_cart"
+                                            class="flex-c-m stext-101 cl0 size-101 bg1 bor1 hov-btn1 p-lr-15 trans-04"
+                                            <?php echo $stock_quantity <= 0 ? 'disabled' : ''; ?>>
 
-                            <!-- Wishlist Link -->
-                            <div class="flex-m bor9 p-r-10 m-r-11 m-b-10">
-                                <a href="../frontend/php/wishlist.php?product_id=<?php echo $product_id; ?>"
-                                   class="fs-14 cl3 hov-cl1 trans-04 lh-10 p-lr-5 p-tb-2">
-                                   <i class="zmdi zmdi-favorite"></i> Add to Wishlist
-                                </a>
+                                        <?php echo $stock_quantity <= 0 ? 'Out of Stock' : 'Add to Cart'; ?>
+
+                                    </button>
+
+                                </div>
+
                             </div>
 
-                            <!-- Customer Reviews Link -->
-                            <div class="flex-m bor9 p-r-10 m-b-10">
-                                <a href="reviews.php?id=<?php echo $product_id; ?>"
+                        </form>
+
+                        <!-- Wishlist Link -->
+                        <div class="flex-w flex-m p-l-100 p-t-40 respon7">
+
+                            <div class="flex-m bor9 p-r-10 m-r-11 m-b-10">
+
+                                <a href="../frontend/php/wishlist.php?product_id=<?php echo $product_id; ?>"
                                    class="fs-14 cl3 hov-cl1 trans-04 lh-10 p-lr-5 p-tb-2">
-                                   <i class="zmdi zmdi-comment-text"></i> Customer Reviews & Feedback
+
+                                    <i class="zmdi zmdi-favorite"></i> Add to Wishlist
+
                                 </a>
+
                             </div>
 
                         </div>
-					</div>
-				</div>
-			</div>
-			<!-- Review Submission Messages -->
-<?php if (isset($_GET['review_status'])): ?>
 
-    <?php if ($_GET['review_status'] === 'submitted'): ?>
-        <div class="alert alert-success">
-            Your review has been submitted successfully. It will appear after admin approval.
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Description Tab -->
+            <div class="bor10 m-t-50 p-t-43 p-b-40">
+
+                <div class="tab01">
+
+                    <ul class="nav nav-tabs" role="tablist">
+
+                        <li class="nav-item p-b-10">
+
+                            <a class="nav-link active"
+                               data-toggle="tab"
+                               href="#description"
+                               role="tab">
+
+                                Description
+
+                            </a>
+
+                        </li>
+
+                        <li class="nav-item p-b-10">
+
+                            <a class="nav-link"
+                               data-toggle="tab"
+                               href="#information"
+                               role="tab">
+
+                                Additional information
+
+                            </a>
+
+                        </li>
+
+                    </ul>
+
+                    <div class="tab-content p-t-43">
+
+                        <div class="tab-pane fade show active"
+                             id="description"
+                             role="tabpanel">
+
+                            <div class="how-pos2 p-lr-15-md">
+
+                                <p class="stext-102 cl6">
+
+                                    <?php
+                                    echo !empty($product['description'])
+                                        ? nl2br(htmlspecialchars($product['description']))
+                                        : 'Designed for modern versatility and comfort.';
+                                    ?>
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="tab-pane fade"
+                             id="information"
+                             role="tabpanel">
+
+                            <div class="row">
+
+                                <div class="col-sm-10 col-md-8 col-lg-6 m-lr-auto">
+
+                                    <ul class="p-lr-28 p-lr-15-sm">
+
+                                        <li class="flex-w flex-t p-b-7">
+
+                                            <span class="stext-102 cl3 size-205">
+                                                Category
+                                            </span>
+
+                                            <span class="stext-102 cl6 size-206">
+                                                <?php echo htmlspecialchars(ucfirst($product['category'])); ?>
+                                            </span>
+
+                                        </li>
+
+                                        <?php if (!empty($product['color'])): ?>
+
+                                            <li class="flex-w flex-t p-b-7">
+
+                                                <span class="stext-102 cl3 size-205">
+                                                    Color
+                                                </span>
+
+                                                <span class="stext-102 cl6 size-206">
+                                                    <?php echo htmlspecialchars(ucfirst($product['color'])); ?>
+                                                </span>
+
+                                            </li>
+
+                                        <?php endif; ?>
+
+                                        <li class="flex-w flex-t p-b-7">
+
+                                            <span class="stext-102 cl3 size-205">
+                                                Size
+                                            </span>
+
+                                            <span class="stext-102 cl6 size-206">
+                                                S, M, L, XL
+                                            </span>
+
+                                        </li>
+
+                                    </ul>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
         </div>
 
-    <?php elseif ($_GET['review_status'] === 'updated'): ?>
-        <div class="alert alert-success">
-            Your review has been updated successfully and is awaiting admin approval.
+        <div class="bg6 flex-c-m flex-w size-302 m-t-73 p-tb-15">
+
+            <span class="stext-107 cl6 p-lr-25">
+
+                Category: <?php echo htmlspecialchars(ucfirst($product['category'])); ?>
+
+            </span>
+
         </div>
 
-    <?php elseif ($_GET['review_status'] === 'not_eligible'): ?>
-        <div class="alert alert-warning">
-            You can review this product only after it has been dispatched in your order.
-        </div>
+        <!-- Product Reviews Summary -->
+        <div class="container p-t-50 p-b-50">
 
-    <?php elseif ($_GET['review_status'] === 'already_exists'): ?>
-        <div class="alert alert-info">
-            You have already submitted a review for this product.
-        </div>
+            <h3 class="ltext-106 cl15 p-b-20">
+                Customer Reviews
+            </h3>
 
-    <?php elseif ($_GET['review_status'] === 'invalid'): ?>
-        <div class="alert alert-danger">
-            Please provide a valid rating and comment.
-        </div>
+            <!-- Average Rating -->
+            <div class="p-b-30">
 
-    <?php else: ?>
-        <div class="alert alert-danger">
-            Something went wrong. Please try again.
-        </div>
-    <?php endif; ?>
+                <h4>
+                    <?php echo number_format($average_rating, 1); ?> / 5
+                </h4>
 
-<?php endif; ?>
+                <div style="color: #f5a623; font-size: 24px;">
 
-			<!-- Description Tab -->
-			<div class="bor10 m-t-50 p-t-43 p-b-40">
-				<div class="tab01">
-					<ul class="nav nav-tabs" role="tablist">
-						<li class="nav-item p-b-10">
-							<a class="nav-link active" data-toggle="tab" href="#description" role="tab">Description</a>
-						</li>
-						<li class="nav-item p-b-10">
-							<a class="nav-link" data-toggle="tab" href="#information" role="tab">Additional information</a>
-						</li>
-					</ul>
-
-					<div class="tab-content p-t-43">
-						<div class="tab-pane fade show active" id="description" role="tabpanel">
-							<div class="how-pos2 p-lr-15-md">
-								<p class="stext-102 cl6">
-									<?php echo !empty($product['description']) ? nl2br(htmlspecialchars($product['description'])) : 'Designed for modern versatility and comfort.'; ?>
-								</p>
-							</div>
-						</div>
-
-						<div class="tab-pane fade" id="information" role="tabpanel">
-							<div class="row">
-								<div class="col-sm-10 col-md-8 col-lg-6 m-lr-auto">
-									<ul class="p-lr-28 p-lr-15-sm">
-										<li class="flex-w flex-t p-b-7">
-											<span class="stext-102 cl3 size-205">Category</span>
-											<span class="stext-102 cl6 size-206"><?php echo htmlspecialchars(ucfirst($product['category'])); ?></span>
-										</li>
-										<?php if (!empty($product['color'])): ?>
-										<li class="flex-w flex-t p-b-7">
-											<span class="stext-102 cl3 size-205">Color</span>
-											<span class="stext-102 cl6 size-206"><?php echo htmlspecialchars(ucfirst($product['color'])); ?></span>
-										</li>
-										<?php endif; ?>
-										<li class="flex-w flex-t p-b-7">
-											<span class="stext-102 cl3 size-205">Size</span>
-											<span class="stext-102 cl6 size-206">S, M, L, XL</span>
-										</li>
-									</ul>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<div class="bg6 flex-c-m flex-w size-302 m-t-73 p-tb-15">
-			<span class="stext-107 cl6 p-lr-25">
-				Category: <?php echo htmlspecialchars(ucfirst($product['category'])); ?>
-			</span>
-		</div>
-		<!-- Product Reviews Section -->
-		 <div class="container p-t-50 p-b-50">
-			<h3 class="ltext-106 cl15 p-b-20">
-				Customer Reviews
-			</h3>
-			<!-- Average Rating -->
-			 <div class="p-b-30">
-				<h4>
-					<?php echo number_format($average_rating, 1); ?> / 5
-				</h4>
-				<div style="color: #f5a623; font-size: 24px;">
-					<?php
+                    <?php
                     echo str_repeat('★', (int)round($average_rating));
                     echo str_repeat('☆', 5 - (int)round($average_rating));
                     ?>
-				</div>
-				<p>
-					Based on <?php echo $total_reviews; ?>
-					approved review(s).  
-				</p>
-			 </div>
-			 <hr>
-			 <!-- Submit Review Form -->
-			  <?php if ($user_id !== null && $can_review && !$existing_review): ?>
-				<h4 class="m-b-20">Write Your Review</h4>
-				<form method="POST" action="submit_review.php">
-					<input type="hidden" name="product_id"
-					       value="<?php echo $product_id; ?>">
-					<input type="hidden" name="csrf_token"
-					       value="<?php echo htmlspecialchars($review_csrf_token); ?>">
-					<div class="form-group">
-						<label>Rating</label>
-						<select name="rating" class="form-control" required>
-							<option value="">Select Rating</option>
-							<option value="5">★★★★★ - Excellent</option>
-                            <option value="4">★★★★ - Very Good</option>
-                            <option value="3">★★★ - Good</option>
-                            <option value="2">★★ - Fair</option>
-                            <option value="1">★ - Poor</option>
-						</select>
-					</div>
-					<div class="form-group">
-						<label>Your Comment</label>
-						<textarea name="comment"
-						          class="form-control"
-								  rows="4"
-								  maxlength="2000"
-								  placeholder="Share your experience with this product..."
-								  required></textarea>
 
-					</div>
-					<button type="submit" class="btn btn-primary">
-						Submit Review
-					</button>
-				</form>
-				<?php elseif ($user_id === null): ?>
-					<p>Please <a href="login.php">Login</a> to write a review.</p>
-				
-					<?php elseif ($existing_review): ?>
-					<div class="border rounded p-3 m-b-20">
-						<h5>Your Review</h5>
-						<p>
-							Rating:
-							<?php echo (int)$existing_review['rating']; ?> / 5
-						</p>
-						<p>
-							<?php echo nl2br(htmlspecialchars($existing_review['comment'])); ?>
-						</p>
-						<p>
-							Status:
-							<strong>
-								<?php echo htmlspecialchars($existing_review['status']); ?>
-							</strong>
-						</p>
-						<!-- Edit Review Button -->
-<a href="edit_review_form.php?id=<?php echo (int)$existing_review['id']; ?>"
-   class="btn btn-primary m-t-20">
-    Edit Review
-</a>
-						 <!-- Delete Review Form -->
-						  <form method="POST"
-						        action="delete_review.php"
-								class="m-t-20"
-								onsubmit="return confirm('Are you sure you want to delete your review?');">
-							   <input type="hidden" name="review_id"
-                   value="<?php echo (int)$existing_review['id']; ?>">
+                </div>
 
-            <input type="hidden" name="csrf_token"
-                   value="<?php echo htmlspecialchars($review_csrf_token); ?>">
+                <p>
+                    Based on <?php echo $total_reviews; ?> approved review(s).
+                </p>
 
-            <button type="submit" class="btn btn-danger">
-                Delete Review
-            </button>
+            </div>
 
-        </form>
+            <a href="reviews.php?id=<?php echo $product_id; ?>"
+               class="btn btn-primary">
+
+                View Customer Reviews &amp; Feedback
+
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- Related Products -->
+    <?php if (!empty($related_products)): ?>
+
+        <section class="sec-relate-product bg0 p-t-45 p-b-105">
+
+            <div class="container">
+
+                <div class="p-b-45">
+
+                    <h3 class="ltext-106 cl5 txt-center">
+                        Related Products
+                    </h3>
+
+                </div>
+
+                <div class="row">
+
+                    <?php foreach ($related_products as $rel): ?>
+
+                        <?php
+                        $rel_img = !empty($rel['image'])
+                            ? trim($rel['image'])
+                            : 'placeholder.jpg';
+                        ?>
+
+                        <div class="col-sm-6 col-md-4 col-lg-3 p-b-35">
+
+                            <div class="block2">
+
+                                <div class="block2-pic hov-img0">
+
+                                    <img src="../uploads/products/<?php echo rawurlencode($rel_img); ?>"
+                                         alt="<?php echo htmlspecialchars($rel['name']); ?>"
+                                         style="height: 330px; object-fit: cover;">
+
+                                    <a href="product_details.php?id=<?php echo intval($rel['id']); ?>"
+                                       class="block2-btn flex-c-m stext-103 cl2 size-102 bg0 bor2 hov-btn1 p-lr-15 trans-04">
+
+                                        Quick View
+
+                                    </a>
+
+                                </div>
+
+                                <div class="block2-txt flex-w flex-t p-t-14">
+
+                                    <div class="block2-txt-child1 flex-col-l">
+
+                                        <a href="product_details.php?id=<?php echo intval($rel['id']); ?>"
+                                           class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6">
+
+                                            <?php echo htmlspecialchars($rel['name']); ?>
+
+                                        </a>
+
+                                        <span class="stext-105 cl3">
+
+                                            $<?php echo number_format((float)$rel['price'], 2); ?>
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    <?php endforeach; ?>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    <?php endif; ?>
+
+    <!-- Footer -->
+    <?php include '../includes/footer.php'; ?>
+
+    <!-- Back to top -->
+    <div class="btn-back-to-top" id="myBtn">
+
+        <span class="symbol-btn-back-to-top">
+            <i class="zmdi zmdi-chevron-up"></i>
+        </span>
 
     </div>
-						<p class="text-muted">
-							Only customers with a dispatched order containing this product can write a review.
-						</p>
-					<?php endif; ?>
-					<hr>
-					<!-- Display Approved Reviews -->
-					 <h4 class="m-b-20">Customer Feedback</h4>
-					 <?php if (!empty($approved_reviews)): ?>
-						<?php foreach ($approved_reviews as $review): ?>
-							<div class="border rounded p-3 m-b-20">
-								<h5>
-									<?php echo htmlspecialchars($review['name']); ?>
-								</h5>
-								<div style="color: #f5a623; font-size: 20px;">
-									<?php
-                                    echo str_repeat('★', (int)$review['rating']);
-                                    echo str_repeat('☆', 5 - (int)$review['rating']);
-                                    ?>
-								</div>
-								<p class="m-t-10">
-									<?php echo nl2br(htmlspecialchars($review['comment'])); ?>
-						        </p> 
-								<small class="text-muted">
-									<?php echo date('d M Y', strtotime($review['created_at'])); ?>
-								</small>
-							</div>
-							<?php endforeach; ?>
-						<?php else: ?>
-							<p class="text-muted">
-								No approved reviews yet. Be the first to share your experience!
-						    </p>
-				<?php endif; ?>
-		 </div>
-	</section>
 
-	<!-- Related Products -->
-	<?php if (!empty($related_products)): ?>
-	<section class="sec-relate-product bg0 p-t-45 p-b-105">
-		<div class="container">
-			<div class="p-b-45">
-				<h3 class="ltext-106 cl5 txt-center">
-					Related Products
-				</h3>
-			</div>
+    <script src="../assests/vendor/jquery/jquery-3.2.1.min.js"></script>
 
-			<div class="row">
-				<?php foreach ($related_products as $rel): ?>
-					<?php $rel_img = !empty($rel['image']) ? trim($rel['image']) : 'placeholder.jpg'; ?>
-					<div class="col-sm-6 col-md-4 col-lg-3 p-b-35">
-						<div class="block2">
-							<div class="block2-pic hov-img0">
-								<img src="../uploads/products/<?php echo rawurlencode($rel_img); ?>" alt="<?php echo htmlspecialchars($rel['name']); ?>" style="height: 330px; object-fit: cover;">
+    <script src="../assests/vendor/animsition/js/animsition.min.js"></script>
 
-								<a href="product_details.php?id=<?php echo intval($rel['id']); ?>" class="block2-btn flex-c-m stext-103 cl2 size-102 bg0 bor2 hov-btn1 p-lr-15 trans-04">
-									Quick View
-								</a>
-							</div>
+    <script src="../assests/vendor/bootstrap/js/popper.js"></script>
 
-							<div class="block2-txt flex-w flex-t p-t-14">
-								<div class="block2-txt-child1 flex-col-l">
-									<a href="product_details.php?id=<?php echo intval($rel['id']); ?>" class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6">
-										<?php echo htmlspecialchars($rel['name']); ?>
-									</a>
+    <script src="../assests/vendor/bootstrap/js/bootstrap.min.js"></script>
 
-									<span class="stext-105 cl3">
-										$<?php echo number_format((float)$rel['price'], 2); ?>
-									</span>
-								</div>
-							</div>
-						</div>
-					</div>
-				<?php endforeach; ?>
-			</div>
-		</div>
-	</section>
-	<?php endif; ?>
+    <script src="../assests/vendor/select2/select2.min.js"></script>
 
-	<!-- Footer -->
-	<?php include '../includes/footer.php'; ?>
+    <script>
+        $(".js-select2").each(function(){
+            $(this).select2({
+                minimumResultsForSearch: 20,
+                dropdownParent: $(this).next('.dropDownSelect2')
+            });
+        });
+    </script>
 
-	<!-- Back to top -->
-	<div class="btn-back-to-top" id="myBtn">
-		<span class="symbol-btn-back-to-top"><i class="zmdi zmdi-chevron-up"></i></span>
-	</div>
+    <script src="../assests/vendor/daterangepicker/moment.min.js"></script>
 
-<!--===============================================================================================-->	
-	<script src="../assests/vendor/jquery/jquery-3.2.1.min.js"></script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/animsition/js/animsition.min.js"></script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/bootstrap/js/popper.js"></script>
-	<script src="../assests/vendor/bootstrap/js/bootstrap.min.js"></script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/select2/select2.min.js"></script>
-	<script>
-		$(".js-select2").each(function(){
-			$(this).select2({
-				minimumResultsForSearch: 20,
-				dropdownParent: $(this).next('.dropDownSelect2')
-			});
-		});
-	</script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/daterangepicker/moment.min.js"></script>
-	<script src="../assests/vendor/daterangepicker/daterangepicker.js"></script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/slick/slick.min.js"></script>
-	<script src="../assests/js/slick-custom.js"></script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/parallax100/parallax100.js"></script>
-	<script>
-		$('.parallax100').parallax100();
-	</script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/MagnificPopup/jquery.magnific-popup.min.js"></script>
-	<script>
-		$('.gallery-lb').each(function() {
-			$(this).magnificPopup({
-				delegate: 'a',
-				type: 'image',
-				gallery: { enabled: true },
-				mainClass: 'mfp-fade'
-			});
-		});
-	</script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/isotope/isotope.pkgd.min.js"></script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/sweetalert/sweetalert.min.js"></script>
-<!--===============================================================================================-->
-	<script src="../assests/vendor/perfect-scrollbar/perfect-scrollbar.min.js"></script>
-	<script>
-		$('.js-pscroll').each(function(){
-			$(this).css('position','relative');
-			$(this).css('overflow','hidden');
-			var ps = new PerfectScrollbar(this, {
-				wheelSpeed: 1,
-				scrollingThreshold: 1000,
-				wheelPropagation: false,
-			});
-			$(window).on('resize', function(){ ps.update(); });
-		});
-	</script>
-<!--===============================================================================================-->
-	<script src="../assests/js/main.js"></script>
-    
-<script>
-$(document).ready(function () {
+    <script src="../assests/vendor/daterangepicker/daterangepicker.js"></script>
 
-    var productPrice = <?php echo json_encode((float)$product['price']); ?>;
-    var quantityInput = $('.num-product');
+    <script src="../assests/vendor/slick/slick.min.js"></script>
 
-    function updateProductTotal() {
+    <script src="../assests/js/slick-custom.js"></script>
 
-        var quantity = parseInt(quantityInput.val(), 10);
+    <script src="../assests/vendor/parallax100/parallax100.js"></script>
 
-        if (isNaN(quantity) || quantity < 1) {
-            quantity = 1;
-            quantityInput.val(1);
-        }
+    <script>
+        $('.parallax100').parallax100();
+    </script>
 
-        var total = productPrice * quantity;
+    <script src="../assests/vendor/MagnificPopup/jquery.magnific-popup.min.js"></script>
 
-        $('#product-total').text('$' + total.toFixed(2));
-    }
+    <script>
+        $('.gallery-lb').each(function() {
+            $(this).magnificPopup({
+                delegate: 'a',
+                type: 'image',
+                gallery: { enabled: true },
+                mainClass: 'mfp-fade'
+            });
+        });
+    </script>
 
-    // Update when quantity is typed
-    quantityInput.on('input change', updateProductTotal);
+    <script src="../assests/vendor/isotope/isotope.pkgd.min.js"></script>
 
-    // Update after clicking plus or minus
-    $('.btn-num-product-up, .btn-num-product-down').on('click', function () {
-        setTimeout(updateProductTotal, 100);
-    });
+    <script src="../assests/vendor/sweetalert/sweetalert.min.js"></script>
 
-    // Initial calculation
-    updateProductTotal();
+    <script src="../assests/vendor/perfect-scrollbar/perfect-scrollbar.min.js"></script>
 
-});
+    <script>
+        $('.js-pscroll').each(function(){
 
-// Refresh when returning through browser history
-window.addEventListener('pageshow', function (event) {
-    if (event.persisted) {
-        window.location.reload();
-    }
-});
-</script>
+            $(this).css('position','relative');
+            $(this).css('overflow','hidden');
+
+            var ps = new PerfectScrollbar(this, {
+                wheelSpeed: 1,
+                scrollingThreshold: 1000,
+                wheelPropagation: false,
+            });
+
+            $(window).on('resize', function(){
+                ps.update();
+            });
+
+        });
+    </script>
+
+    <script src="../assests/js/main.js"></script>
+
+    <script>
+        $(document).ready(function () {
+
+            var productPrice = <?php echo json_encode((float)$product['price']); ?>;
+            var quantityInput = $('.num-product');
+
+            function updateProductTotal() {
+
+                var quantity = parseInt(quantityInput.val(), 10);
+
+                if (isNaN(quantity) || quantity < 1) {
+                    quantity = 1;
+                    quantityInput.val(1);
+                }
+
+                var total = productPrice * quantity;
+
+                $('#product-total').text('$' + total.toFixed(2));
+            }
+
+            // Update when quantity is typed
+            quantityInput.on('input change', updateProductTotal);
+
+            // Update after clicking plus or minus
+            $('.btn-num-product-up, .btn-num-product-down').on('click', function () {
+                setTimeout(updateProductTotal, 100);
+            });
+
+            // Initial calculation
+            updateProductTotal();
+
+        });
+
+        // Refresh when returning through browser history
+        window.addEventListener('pageshow', function (event) {
+
+            if (event.persisted) {
+                window.location.reload();
+            }
+
+        });
+    </script>
 
 </body>
 </html>
